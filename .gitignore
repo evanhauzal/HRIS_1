@@ -1,0 +1,11 @@
+node_modules
+dist
+shots
+*.local
+.DS_Store
+
+# HRIS
+hris-api.log
+hris-fe.log
+server/.env
+server/node_modules

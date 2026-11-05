@@ -1,0 +1,1437 @@
+<title>Audit HRIS Lite</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+/* ---- design plan -------------------------------------------------------
+   Palette : cool graphite neutrals (ledger-paper bias) + deep teal accent.
+             Severity uses separate semantic hues: vermilion / amber / green.
+   Type    : Archivo (display, tight & authoritative)
+             IBM Plex Sans (body)  IBM Plex Mono (data, refs, evidence)
+   Layout  : institutional dossier - ink verdict band, ruled sections,
+             severity-striped finding rows, mono data tables.
+------------------------------------------------------------------------- */
+:root {
+  --bg:        #F2F5F6;
+  --surface:   #FFFFFF;
+  --surface-2: #E9EEF0;
+  --ink:       #101A1C;
+  --ink-2:     #35474B;
+  --ink-3:     #64777B;
+  --rule:      #D2DCE0;
+  --accent:    #0C5F58;
+  --accent-2:  #0A4A45;
+  --accent-in: #FFFFFF;
+  --crit:      #A4262C;
+  --crit-bg:   #FBEDED;
+  --warn:      #8A5300;
+  --warn-bg:   #FDF3E3;
+  --ok:        #1B6B3A;
+  --ok-bg:     #E9F5EE;
+  --band:      #0C1A1C;
+  --band-ink:  #EAF2F2;
+  --band-ink-2:#93A9AC;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --disp: "Archivo", "IBM Plex Sans", system-ui, sans-serif;
+  --r: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1315; --surface: #121D20; --surface-2: #1A282B;
+    --ink: #E8F0F0; --ink-2: #B3C4C6; --ink-3: #7E9497;
+    --rule: #25363A; --accent: #3FC5B6; --accent-2: #63D6C9;
+    --accent-in: #06201E;
+    --crit: #FF8A8F; --crit-bg: #33161A; --warn: #E3A martian; --warn: #E9B366;
+    --warn-bg: #33260F; --ok: #6FD79B; --ok-bg: #102A1C;
+    --band: #050C0D; --band-ink: #E3EEEE; --band-ink-2: #8FA6A9;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1315; --surface: #121D20; --surface-2: #1A282B;
+  --ink: #E8F0F0; --ink-2: #B3C4C6; --ink-3: #7E9497;
+  --rule: #25363A; --accent: #3FC5B6; --accent-2: #63D6C9;
+  --accent-in: #06201E;
+  --crit: #FF8A8F; --crit-bg: #33161A; --warn: #E9B366;
+  --warn-bg: #33260F; --ok: #6FD79B; --ok-bg: #102A1C;
+  --band: #050C0D; --band-ink: #E3EEEE; --band-ink-2: #8FA6A9;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { height: 100%; }
+body {
+  margin: 0; height: 100%;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body::before { background: var(--band); }
+}
+:root[data-theme="dark"] body::before { background: var(--band); }
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0;
+  height: env(safe-area-inset-top, 0px); z-index: 40; background: var(--band);
+}
+
+/* ---- masthead ---------------------------------------------------------- */
+.mast { background: var(--band); color: var(--band-ink); padding-block: 34px 30px; }
+.mast-in { max-width: 1080px; margin: 0 auto; }
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--band-ink-2); margin: 0 0 14px;
+}
+.mast h1 {
+  font-family: var(--disp); font-weight: 700; font-size: clamp(30px, 5.2vw, 46px);
+  letter-spacing: -.022em; line-height: 1.04; margin: 0 0 12px; text-wrap: balance;
+}
+.mast .lede {
+  font-size: 16px; color: var(--band-ink-2); max-width: 68ch; margin: 0 0 22px;
+}
+.mast-meta {
+  display: grid; gap: 1px; background: #24363A; border: 1px solid #24363A;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+}
+.mast-meta div { background: var(--band); padding: 12px 14px; }
+.mast-meta dt {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--band-ink-2); margin: 0 0 3px;
+}
+.mast-meta dd { margin: 0; font-size: 14px; font-weight: 500; }
+
+/* ---- verdict ----------------------------------------------------------- */
+.verdict {
+  border-left: 4px solid var(--crit); background: var(--crit-bg);
+  padding: 16px 18px; margin: 22px 0 0; border-radius: 0 var(--r) var(--r) 0;
+}
+.verdict strong { color: var(--crit); }
+.verdict p { margin: 0 0 8px; }
+.verdict p:last-child { margin: 0; }
+
+/* ---- nav --------------------------------------------------------------- */
+.nav {
+  position: sticky; top: 0; z-index: 30; background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.nav-in {
+  max-width: 1080px; margin: 0 auto; display: flex; align-items: center;
+  gap: 14px; padding-block: 9px; overflow-x: auto; scrollbar-width: thin;
+}
+.nav a {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em;
+  color: var(--ink-3); text-decoration: none; white-space: nowrap;
+  padding: 4px 0; border-bottom: 2px solid transparent;
+}
+.nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.nav .sp { margin-left: auto; }
+.tgl {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
+  background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: var(--r); padding: 5px 9px; cursor: pointer; white-space: nowrap;
+}
+.tgl:hover { border-color: var(--accent); color: var(--accent); }
+.tgl:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- shell ------------------------------------------------------------- */
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 30px 72px; }
+section { margin-bottom: 46px; scroll-margin-top: 58px; }
+h2 {
+  font-family: var(--disp); font-weight: 700; font-size: clamp(20px, 3.4vw, 27px);
+  letter-spacing: -.017em; margin: 0 0 4px; text-wrap: balance;
+}
+.sec-num {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+  color: var(--accent); text-transform: uppercase; display: block; margin-bottom: 7px;
+}
+h3 {
+  font-family: var(--disp); font-weight: 600; font-size: 16.5px; letter-spacing: -.01em;
+  margin: 26px 0 10px;
+}
+p { margin: 0 0 13px; max-width: 74ch; }
+.lede2 { color: var(--ink-2); font-size: 15.5px; }
+.rule { height: 1px; background: var(--rule); border: 0; margin: 12px 0 22px; }
+
+/* ---- tiles ------------------------------------------------------------- */
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 20px 0 6px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 15px; }
+.tile .n { font-family: var(--disp); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile .l { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-top: 7px; }
+.tile.crit { border-left: 3px solid var(--crit); } .tile.crit .n { color: var(--crit); }
+.tile.warn { border-left: 3px solid var(--warn); } .tile.warn .n { color: var(--warn); }
+.tile.ok  { border-left: 3px solid var(--ok); }   .tile.ok .n  { color: var(--ok); }
+.tile.acc { border-left: 3px solid var(--accent); } .tile.acc .n { color: var(--accent); }
+
+/* ---- tables ------------------------------------------------------------ */
+.tw { overflow-x: auto; margin: 14px 0 6px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 500; background: var(--surface-2); white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .ref { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); display: block; margin-top: 2px; }
+
+/* ---- pills ------------------------------------------------------------- */
+.pill {
+  display: inline-block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em;
+  text-transform: uppercase; padding: 2px 7px; border-radius: 2px; white-space: nowrap;
+  font-weight: 500;
+}
+.p-ok   { background: var(--ok-bg);   color: var(--ok); }
+.p-warn { background: var(--warn-bg); color: var(--warn); }
+.p-crit { background: var(--crit-bg); color: var(--crit); }
+
+/* ---- findings ---------------------------------------------------------- */
+.find { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); margin-bottom: 10px; }
+.find > summary {
+  list-style: none; cursor: pointer; padding: 13px 16px 13px 15px;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
+}
+.find > summary::-webkit-details-marker { display: none; }
+.find > summary:hover { background: var(--surface-2); }
+.sev {
+  font-family: var(--mono); font-weight: 600; font-size: 10.5px; letter-spacing: .08em;
+  padding: 3px 7px; border-radius: 2px; margin-top: 1px;
+}
+.sev.p0 { background: var(--crit-bg); color: var(--crit); }
+.sev.p1 { background: var(--warn-bg); color: var(--warn); }
+.sev.p2 { background: var(--surface-2); color: var(--ink-3); }
+.find .ttl { font-weight: 600; font-size: 14.5px; letter-spacing: -.005em; }
+.find .ttl .ref { display: inline; margin-left: 8px; }
+.find .chev { font-family: var(--mono); color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+.find[open] .chev { transform: rotate(90deg); }
+.find .body { padding: 0 16px 16px 16px; border-top: 1px solid var(--rule); padding-top: 13px; }
+.find .body > p { max-width: 78ch; }
+.impact {
+  border-left: 2px solid var(--accent); padding: 8px 12px; margin: 12px 0 0;
+  background: var(--surface-2); font-size: 13.5px; color: var(--ink-2); border-radius: 0 var(--r) var(--r) 0;
+}
+.impact b { color: var(--ink); }
+
+pre.ev {
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.62;
+  background: var(--surface-2); border: 1px solid var(--rule); border-radius: var(--r);
+  padding: 11px 13px; overflow-x: auto; margin: 11px 0 0; color: var(--ink-2);
+  white-space: pre;
+}
+pre.ev b { color: var(--crit); font-weight: 600; }
+code.inline {
+  font-family: var(--mono); font-size: 12.5px; background: var(--surface-2);
+  border: 1px solid var(--rule); border-radius: 2px; padding: 1px 5px;
+}
+
+/* ---- payroll identity panel ------------------------------------------- */
+.ledger { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
+.ledger-h {
+  background: var(--surface-2); border-bottom: 1px solid var(--rule);
+  padding: 11px 16px; font-family: var(--mono); font-size: 11px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3);
+}
+.ledger-b { padding: 6px 16px 14px; }
+.lrow {
+  display: flex; justify-content: space-between; gap: 14px; align-items: baseline;
+  padding: 7px 0; border-bottom: 1px dotted var(--rule);
+}
+.lrow:last-child { border-bottom: 0; }
+.lrow .k { font-size: 13.5px; }
+.lrow .v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; white-space: nowrap; }
+.lrow.sub .k { padding-left: 18px; color: var(--ink-2); font-size: 13px; }
+.lrow.sub .v { color: var(--ink-2); }
+.lrow.tot { border-top: 2px solid var(--ink); border-bottom: 0; margin-top: 6px; padding-top: 10px; }
+.lrow.tot .k { font-weight: 600; font-size: 14.5px; }
+.lrow.tot .v { font-weight: 600; font-size: 15.5px; }
+.lrow.neg .v { color: var(--crit); }
+.grid2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* ---- lists ------------------------------------------------------------- */
+ul.tight { margin: 0 0 13px; padding-left: 19px; }
+ul.tight li { margin-bottom: 6px; max-width: 74ch; }
+ol.steps { margin: 0 0 13px; padding-left: 20px; }
+ol.steps li { margin-bottom: 11px; max-width: 76ch; }
+ul.tight code, ol.steps code { font-size: 12.5px; }
+.note {
+  font-size: 13.5px; color: var(--ink-2); border-left: 2px solid var(--rule);
+  padding: 2px 0 2px 12px; margin: 12px 0;
+}
+footer {
+  border-top: 1px solid var(--rule); margin-top: 46px; padding-top: 18px;
+  font-family: var(--mono); font-size: 11.5px; color: var(--ink-3);
+}
+@media (max-width: 560px) {
+  body { font-size: 14.5px; }
+  .find > summary { grid-template-columns: auto 1fr; }
+  .find .chev { display: none; }
+  .mast-meta { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .find > summary { transition: background-color .12s ease; }
+  .chev { transition: transform .15s ease; }
+}
+</style>
+
+<header class="mast">
+  <div class="mast-in">
+    <p class="eyebrow">BAutomate &middot; Audit Kesiapan Komersial &middot; 5 November 2026</p>
+    <h1>Audit HRIS Lite</h1>
+    <p class="lede">
+      Penilaian menyeluruh prototype BAutomate HRIS Lite terhadap kebutuhan calon klien
+      50 karyawan, sebelum tawaran komersial Attendance &amp; Payroll dengan hosting
+      dan domain. Seluruh temuan diverifikasi terhadap runtime yang berjalan, bukan
+      hanya dari pembacaan kode.
+    </p>
+
+    <div class="verdict">
+      <p><strong>Verdik: Belum layak ditawarkan secara komersial.</strong> Arsitektur,
+      alur kerja, dan tampilan sudah matang untuk demo. Namun ada <strong>5 temuan
+      kritis</strong> pada batas akses tulis yang membuat data gaji dan absensi dapat
+      dimanipulasi oleh pihak yang seharusnya tidak berhak, termasuk karyawan sendiri
+      yang bisa menaikkan gajinya sendiri lalu tercatat utuh di slip gaji.</p>
+      <p>Absensi GPS dan selfie <strong>tidak</strong> memenuhi kebutuhan klien seperti
+      yang tertulis. Perhitungan PPh 21 dan BPJS <strong>bukan</strong> rumus resmi
+      Indonesia. Remediasi P0 dan P1 sekitar 3&ndash;4 minggu kerja terarah.</p>
+    </div>
+
+    <dl class="mast-meta" style="margin-top:24px">
+      <div><dt>Stack terverifikasi</dt><dd>React 19 + Express 4 + PostgreSQL 16</dd></div>
+      <div><dt>Endpoint diuji</dt><dd>69 API &middot; 41 fitur UI</dd></div>
+      <div><dt>Temuan</dt><dd>5 kritis &middot; 7 tinggi &middot; 9 sedang</dd></div>
+      <div><dt>Budget klien</dt><dd>Rp3,0&ndash;3,5 juta / tahun</dd></div>
+      <div><dt>Status data</dt><dd>DB dikembalikan ke seed bersih</dd></div>
+    </dl>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a href="#ringkasan">Ringkasan</a>
+    <a href="#arsitektur">Arsitektur</a>
+    <a href="#kebutuhan">Kebutuhan Klien</a>
+    <a href="#absensi">Modul Absensi</a>
+    <a href="#payroll">Modul Payroll</a>
+    <a href="#akses">Kontrol Akses</a>
+    <a href="#temuan">Temuan</a>
+    <a href="#operasional">Operasional</a>
+    <a href="#rekomendasi">Rekomendasi</a>
+    <a href="#metodologi">Metodologi</a>
+    <span class="sp"></span>
+    <button class="tgl" id="themeBtn" type="button">Tema</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 1 =============================================================== -->
+<section id="ringkasan">
+  <span class="sec-num">01 &middot; Ringkasan</span>
+  <h2>Di mana posisinya sekarang</h2>
+  <p class="lede2">
+    Yang sudah benar-benar jadi: arsitektur backend, RBAC dasar, mesin hitung gaji,
+    slip gaji PDF, dan seluruh alur layar. Yang belum: integritas data di bawah
+    hak akses tulis, dan kepatuhan rumus pajak.
+  </p>
+
+  <div class="tiles">
+    <div class="tile crit"><div class="n">5</div><div class="l">Temuan kritis</div></div>
+    <div class="tile warn"><div class="n">7</div><div class="l">Temuan tinggi</div></div>
+    <div class="tile"><div class="n">9</div><div class="l">Temuan sedang</div></div>
+    <div class="tile acc"><div class="n">18</div><div class="l">Butir terverifikasi</div></div>
+    <div class="tile ok"><div class="n">110</div><div class="l">Uji otomatis lulus</div></div>
+  </div>
+
+  <h3>Tiga hal yang menentukan wokenya tawaran</h3>
+  <ol class="steps">
+    <li>
+      <strong>Karyawan bisa menulis gaji dan absensi miliknya sendiri.</strong>
+      Endpoint <code class="inline">PATCH /api/employees/:id</code> dan
+      <code class="inline">PATCH /api/attendance/:id</code> memakai penjaga
+      <em>self-access</em> yang memeriksa <em>milik siapa</em>, bukan
+      <em>field apa</em> yang boleh diubah. Fields <code class="inline">basicSalary</code>,
+      <code class="inline">workMinutes</code>, <code class="inline">overtimeMinutes</code>,
+      dan <code class="inline">approved</code> lolos. Terbukti: karyawan menaikkan
+      gajinya sendiri menjadi Rp999.999.999 dan jumlah itu utuh masuk slip gaji.
+    </li>
+    <li>
+      <strong>Ketidakhadiran tanpa jejak dibayar penuh.</strong> Status <em>alpha</em>
+      tidak pernah dibuat otomatis &mdash; tidak ada penjadwal di server. Karyawan yang
+      tidak check-in sekali pun tidak menghasilkan satu baris absensi, sehingga tidak
+      ada potongan. Kohesif dengan temuan akses tulis di atas: yang tidak absen adalah
+      yang paling aman secara Finansial bagi karyawan.
+    </li>
+    <li>
+      <strong>Nomor PPh 21 dan BPJS di layar bukan rumus resmi.</strong> PPh 21
+      dihitung dengan tarif datar dan ambang bulanan, bukan bracket 5/15/25/30&nbsp;%
+      dengan PTKP per status Kawin dan jumlah tanggungan. Rate default PPh 21 di
+      sistem adalah <strong>0&nbsp;%</strong>, sehingga ketiga slip gaji pada data demo
+      tidak memuat pajak sama sekali. Angka 4&nbsp;% dan 2&nbsp;% terlihat resmi di
+      depan klien, padahal tidak.
+    </li>
+  </ol>
+
+  <div class="note">
+    Yang <strong>tidak</strong> bermasalah, dan perlujnama secara terbuka saat
+    presentasi: engine hitung gaji benar secara aritmetika pada 48 baris tanpa
+    selisih, slip gaji PDF karyawan hanya memuat slip miliknya sendiri, refresh token
+    dirotasi dan dicabut saat logout, dan seluruh payload divalidasi zod di server.
+  </div>
+</section>
+
+<!-- 2 =============================================================== -->
+<section id="arsitektur">
+  <span class="sec-num">02 &middot; Struktur Project</span>
+  <h2>Arsitektur aktual</h2>
+  <p class="lede2">
+    Ditemukan dari kode dan konfigurasi yang berjalan. Tidak ada fitur atau teknologi
+    di daftar ini yang tidak ditemukan di repository.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Lapisan</th><th>Teknologi</th><th>Bukti</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend</td><td>React 19, Vite 6, TypeScript strict, Tailwind v4, Recharts, lucide-react, jsPDF + jspdf-autotable</td><td class="num">package.json</td></tr>
+        <tr><td>Backend</td><td>Node 20, Express 4, TypeScript ESM (tsx), zod, helmet, cors, cookie-parser, jsonwebtoken, bcryptjs</td><td class="num">server/package.json</td></tr>
+        <tr><td>Database</td><td>PostgreSQL 16 &mdash; container <code class="inline">hris-postgres</code>, host port 5434</td><td class="num">server/sql/schema.sql</td></tr>
+        <tr><td>Autentikasi</td><td>JWT access 15 menit + refresh token 7 hari di cookie httpOnly, rotasi &amp; pencabutan, bcrypt cost 10</td><td class="num">server/src/lib/auth.ts<br>server/src/modules/auth/routes.ts</td></tr>
+        <tr><td>Role</td><td>admin / manager / employee, ditegakkan server via <code class="inline">requireRole</code>, <code class="inline">requireHrOrManager</code>, <code class="inline">assertEmployeeAccess</code></td><td class="num">server/src/middleware/rbac.ts</td></tr>
+        <tr><td>Skema</td><td>employees, users, refresh_tokens, attendance, payroll_runs, payroll_lines, company_profile, work_schedule, payroll_config, audit_log</td><td class="num">server/sql/schema.sql</td></tr>
+        <tr><td>Sumber kebenaran</td><td>Server PostgreSQL. Frontend memuat seluruh state lewat <code class="inline">GET /api/bootstrap</code>, lalu mutasi lewat API</td><td class="num">src/store/AppContext.tsx</td></tr>
+        <tr><td>Mesin hitung gaji</td><td>Satu berkas shared, diimpor FE dan BE &mdash; <code class="inline">src/lib/payroll.ts</code> &rarr; <code class="inline">@shared/lib/payroll.js</code></td><td class="num">server/tsconfig.json</td></tr>
+        <tr><td>Integrasi eksternal</td><td><strong>Tidak ada.</strong> Tanpa email, tanpa WhatsApp, tanpa API absensi ketiga-party, tanpa pembayaran bank</td><td class="num">—</td></tr>
+        <tr><td>Penyimpanan berkas</td><td><strong>Tidak ada infrastruktur berkas.</strong> Logo disimpan sebagai data URI di kolom <code class="inline">company_profile.logo</code>. Selfie hanya pratinjau lokal</td><td class="num">src/pages/PengaturanPage.tsx:130</td></tr>
+        <tr><td>Deployment</td><td>Hanya <code class="inline">bash start-demo.sh</code> &mdash; Postgres docker + API + Vite dev server. Tidak ada Dockerfile, systemd, reverse proxy, TLS, atau CI</td><td class="num">start-demo.sh</td></tr>
+        <tr><td>Backup</td><td><strong>Tidak ada.</strong> Tidak ada skrip <code class="inline">pg_dump</code>, jadwal, atau uji pemulihan</td><td class="num">—</td></tr>
+        <tr><td>Version control</td><td>Direktori <strong>bukan</strong> repository git</td><td class="num">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Endpoint yang tersedia</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Metode &amp; path</th><th>Akses</th><th>Catatan</th></tr></thead>
+      <tbody>
+        <tr><td class="num">POST /api/auth/login &middot; /refresh &middot; /logout</td><td>publik / sesi</td><td>Tanpa rate limit atau lockout</td></tr>
+        <tr><td class="num">GET /api/bootstrap</td><td>sesi</td><td>Seluruh tabel absensi + payroll dibuang ke klien</td></tr>
+        <tr><td class="num">GET &middot; POST &middot; PATCH /api/employees</td><td>sesi / admin</td><td>PATCH tidak dibatasi peran &mdash; temuan P0-01</td></tr>
+        <tr><td class="num">POST /api/employees/:id/status</td><td>admin</td><td>Tidak ada endpoint status untuk tabel <code class="inline">users</code></td></tr>
+        <tr><td class="num">GET &middot; POST &middot; PATCH /api/attendance</td><td>sesi</td><td>Employee boleh POST/PATCH miliknya sendiri &mdash; temuan P0-02, P0-03</td></tr>
+        <tr><td class="num">POST /api/attendance/:id/approval</td><td>HR / manager</td><td>Bisa dilewati lewat PATCH biasa &mdash; temuan P0-03</td></tr>
+        <tr><td class="num">GET &middot; POST /middot; PATCH /api/payroll</td><td>HR / manager</td><td>Tidak ada DELETE, tidak ada regenerasi periode</td></tr>
+        <tr><td class="num">GET &middot; PATCH /api/settings/*</td><td>admin</td><td>Profil perusahaan, jadwal kerja, konfigurasi payroll</td></tr>
+        <tr><td class="num">GET /api/reports/attendance-summary &middot; /payroll-summary</td><td>HR / manager</td><td><strong>Tidak pernah dipanggil frontend</strong></td></tr>
+        <tr><td class="num">GET /api/audit &middot; /api/users</td><td>admin</td><td><code class="inline">/api/audit</code> tidak pernah dipanggil frontend</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3 =============================================================== -->
+<section id="kebutuhan">
+  <span class="sec-num">03 &middot; Pemetaan Kebutuhan</span>
+  <h2>Kebutuhan klien vs realitas sistem</h2>
+  <p class="lede2">
+    Lima kebutuhan yang disampaikan klien, dipetakan ke status implementasi
+    sebenarnya. Modul di luar kebutuhan ini (recruitment, performance, engagement)
+    memang tidak ada, dan itu keputusan yang tepat.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Kebutuhan klien</th><th>Status</th><th>Catatan temuan</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Absensi karyawan</td>
+          <td><span class="pill p-warn">Sebagian</span></td>
+          <td>Check-in dan check-out jalan penuh end-to-end. Tapi validasi anti-manipulasi tidak ada, dan GPS tidak divalidasi server.</td>
+        </tr>
+        <tr>
+          <td>Payroll / penggajian</td>
+          <td><span class="pill p-warn">Sebagian</span></td>
+          <td>Perhitungan dasar benar aritmetika. PPh 21 dan BPJS bukan rumus resmi, dan perubahan data absensi tidak pernah masuk ke payroll yang sudah dibuat.</td>
+        </tr>
+        <tr>
+          <td>Pengelolaan data karyawan</td>
+          <td><span class="pill p-warn">Sebagian</span></td>
+          <td>CRUD lengkap dan rapi. Tidak ada proses pembuatan akun login &mdash; karyawan yang baru ditambah tidak bisa masuk aplikasi.</td>
+        </tr>
+        <tr>
+          <td>Rekap absensi</td>
+          <td><span class="pill p-ok">Terpenuhi</span></td>
+          <td>Rekap harian, bulanan, per departemen, dan per karyawan. Export CSV. Yang hilang hanya penghitungan hari kerja otomatis.</td>
+        </tr>
+        <tr>
+          <td>Perhitungan gaji &amp; informasi penggajian</td>
+          <td><span class="pill p-warn">Sebagian</span></td>
+          <td>Slip gaji PDF dan akses slip milik sendiri sudah benar. Rumus pajak, proporsi potongan, dan pemotongan periode tidak.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4 =============================================================== -->
+<section id="absensi">
+  <span class="sec-num">04 &middot; Modul Absensi</span>
+  <h2>Absensi</h2>
+  <p class="lede2">
+    Yang tersimpan di database: satu baris per karyawan per hari dengan
+    <code class="inline">UNIQUE (employee_id, date)</code> &mdash; jadi check-in ganda di
+    hari yang sama benar-benar ditolak dengan 409. peculiarities ada di lapisan
+    validasi lain.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Fitur</th><th>Status</th><th>Temuan</th></tr></thead>
+      <tbody>
+        <tr><td>Check-in</td><td><span class="pill p-ok">Berjalan</span></td><td>Tombol di halaman karyawan &rarr; <code class="inline">POST /api/attendance</code> &rarr; baris tersimpan di Postgres. Sukses terverifikasi.</td></tr>
+        <tr><td>Check-out</td><td><span class="pill p-ok">Berjalan</span></td><td>Timestamp <code class="inline">check_out</code> tersimpan. Catatan: tiap check-out menandai baris sebagai <em>koreksi HR</em> karena PATCH selalu menyalakan <code class="inline">corrected</code>.</td></tr>
+        <tr><td>Timestamp</td><td><span class="pill p-warn">Sebagian</span></td><td>Kolom <code class="inline">date</code> dikirim klien dan <strong>tidak diturunkan dari</strong> <code class="inline">check_in</code>. Diterima: date 2028-03-15 dengan checkIn 2020-01-01.</td></tr>
+        <tr><td>GPS</td><td><span class="pill p-crit">Tidak tervalidasi</span></td><td>Browser mengambil koordinat lalu <strong>menyimpannya sebagai teks bebas</strong> di kolom <code class="inline">location</code> &mdash; format &ldquo;Lokasi GPS (-6.20, 106.81)&rdquo;. Tidak ada kolom lat/lng, tidak ada radius kantor, tidak ada pemeriksaan di server. Stringsolokar diterima utuh.</td></tr>
+        <tr><td>Selfie</td><td><span class="pill p-crit">Simulasi</span></td><td>Berkas hanya jadi pratinjau lokal <code class="inline">URL.createObjectURL</code>. <strong>Tidak pernah dikirim ke server, tidak ada kolom foto, tidak ada endpoint unggah.</strong> UI menyebutnya simulasi secara jujur.</td></tr>
+        <tr><td>Validasi absensi</td><td><span class="pill p-crit">Gagal</span></td><td>Hanya proteksi baris ganda. Absensi masa lalu dan masa depan diterima. Menit kerja dan menit lembur dipercaya begitu saja dari klien.</td></tr>
+        <tr><td>Rekap harian</td><td><span class="pill p-ok">Berjalan</span></td><td>Filter rentang tanggal, filter status, filter departemen, ekspor CSV.</td></tr>
+        <tr><td>Rekap bulanan</td><td><span class="pill p-ok">Berjalan</span></td><td>Halaman Laporan: harian, per departemen, per karyawan, plus rekap payroll bulanan.</td></tr>
+        <tr><td>Status kehadiran</td><td><span class="pill p-warn">Sebagian</span></td><td>Lima status dengan CHECK constraint di DB. Namun <strong>alpha tidak pernah terbentuk otomatis</strong>, dan <em>izin</em>/<em>sakit</em> tidak dipotong sama sekali (kode <code class="inline">(izinCount + sakitCount) * 0</code>).</td></tr>
+        <tr><td>Riwayat karyawan</td><td><span class="pill p-ok">Berjalan</span></td><td>Halaman &ldquo;Riwayat Absensi&rdquo; + ringkasan bulan berjalan. Cakupan 14 catatan terakhir.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Formula lembur berbeda antara data seed dan aplikasi</h3>
+  <p>
+    Data demo yang sudah berjalan memakai <code class="inline">seed.ts:225</code>
+    &mdash; menit setelah jam 17:00. Aplikasi yang berjalan memakai
+    <code class="inline">MyAttendancePage.tsx:163</code> &mdash; elapsed dikurangi 9
+    jam. Keduanya menghasilkan angka berbeda untuk hari yang check-in-nya tidak tepat
+    08:00.
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Masuk &rarr; Pulang</th><th>Seed (menit)</th><th>Aplikasi (menit)</th><th>Selisih</th></tr></thead>
+      <tbody>
+        <tr><td class="num">07:00 &rarr; 17:00</td><td class="num">0</td><td class="num">60</td><td><span class="pill p-warn">60 menit</span></td></tr>
+        <tr><td class="num">07:00 &rarr; 18:00</td><td class="num">60</td><td class="num">120</td><td><span class="pill p-warn">60 menit</span></td></tr>
+        <tr><td class="num">09:00 &rarr; 19:00</td><td class="num">120</td><td class="num">60</td><td><span class="pill p-warn">60 menit</span></td></tr>
+        <tr><td class="num">06:00 &rarr; 17:00</td><td class="num">0</td><td class="num">120</td><td><span class="pill p-crit">120 menit</span></td></tr>
+        <tr><td class="num">08:00 &rarr; 18:00</td><td class="num">60</td><td class="num">60</td><td><span class="pill p-ok">sama</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+   mining dampaknya langsung ke gaji lembur, karena nominal lembur diturunkan dari
+    menit ini. Accountant dari klien mana pun yang mencocokkan slip gaji dengan rekap
+    absensi akan menemukan selisih.
+  </p>
+</section>
+
+<!-- 5 =============================================================== -->
+<section id="payroll">
+  <span class="sec-num">05 &middot; Modul Payroll</span>
+  <h2>Payroll</h2>
+  <p class="lede2">
+    Aritmetika intinya benar. Verifikasi ulang pada seluruh 48 baris payroll
+    November 2026: <strong>0 selisih</strong> untuk tiga identitas &mdash; bruto,
+    bersih, dan potongan absensi. Yang rusak ada di luar aritmetika: apa yang
+    dihitung ulang ketika data berubah, dan apakah rumusnya resmi.
+  </p>
+
+  <h3>Identitas yang diverifikasi &mdash; EMP-0002, periode 2026-11</h3>
+  <div class="grid2">
+    <div class="ledger">
+      <div class="ledger-h">Pendapatan</div>
+      <div class="ledger-b">
+        <div class="lrow"><span class="k">Gaji Pokok</span><span class="v">Rp32.200.000</span></div>
+        <div class="lrow sub"><span class="k">Tunjangan Makan</span><span class="v">Rp750.000</span></div>
+        <div class="lrow sub"><span class="k">Lembur (4,9 jam)</span><span class="v">Rp1.368.036</span></div>
+        <div class="lrow tot"><span class="k">Gaji Kotor</span><span class="v">Rp34.318.036</span></div>
+      </div>
+    </div>
+    <div class="ledger">
+      <div class="ledger-h">Potongan</div>
+      <div class="ledger-b">
+        <div class="lrow neg"><span class="k">Potongan Absensi (1 telat, 0 alpha)</span><span class="v">Rp60.000</span></div>
+        <div class="lrow neg"><span class="k">BPJS Kesehatan (4%)</span><span class="v">Rp1.318.000</span></div>
+        <div class="lrow neg"><span class="k">BPJS Ketenagakerjaan (2%)</span><span class="v">Rp659.000</span></div>
+        <div class="lrow tot"><span class="k">Gaji Bersih</span><span class="v">Rp32.281.036</span></div>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:14px">
+    Verifikasi: 32.200.000 + 750.000 + 1.368.036 = 34.318.036. Dikurangi
+    (60.000 + 1.318.000 + 659.000) = 32.281.036. Sesuai.
+    <strong>Tidak ada PPh 21</strong> &mdash; karena rate default di sistem adalah 0&nbsp;%.
+  </p>
+
+  <h3>Rumus yang dipakai sistem &mdash; dan masalahnya</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Komponen</th><th>Implementasi</th><th>Kenapa bermasalah</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>PPh 21</td>
+          <td class="num">taxable = bruto &minus; potongan &minus; ambang; pajak = taxable &times; rate</td>
+          <td>Tarif datar, bukan bracket 5/15/25/30&nbsp;%. Ambang 60&nbsp;juta diperlakukan sebagai pengurang <em>bulanan</em>, padahal PTKIP resmi Rp54.208.333 <em>per tahun</em>. Tidak ada status Kawin, jumlah tanggungan, maupun TER. <strong>Rate default 0&nbsp;%.</strong></td>
+        </tr>
+        <tr>
+          <td>BPJS Kesehatan</td>
+          <td class="num">(pokok + tunjangan) &times; 4%</td>
+          <td>Tarif 4&nbsp;% benar secara persentase, tetapi tidak ada batas maksimum resmi Rp12.000.000, dan semua tunjangan diperlakukan sebagai tunjangan tetap.</td>
+        </tr>
+        <tr>
+          <td>BPJS Ketenagakerjaan</td>
+          <td class="num">(pokok + tunjangan) &times; 2%</td>
+          <td>Komponen resmi terpecah: JHT 3,7&nbsp;%, JKK 0,24&ndash;0,3&nbsp;%, JKM 0,3&nbsp;%, JKP 1&ndash;3&nbsp;%. Angka 2&nbsp;% tidak memetakan ke satu pun komponen.</td>
+        </tr>
+        <tr>
+          <td>Potongan telat</td>
+          <td class="num">jumlah telat &times; Rp15.000 &times; 4</td>
+          <td>Angka <strong>4 jam</strong> ditulis mati di kode, dan tarifnya datar Rp15.000 &mdash; tidak proporsional terhadap gaji. Karyawan bergaji Rp5,5 juta dan Rp55 juta kena potongan sama besar.</td>
+        </tr>
+        <tr>
+          <td>Potongan alpha</td>
+          <td class="num">jumlah alpha &times; Rp500.000</td>
+          <td>Datar, bukan proporsional gaji. Dan alpha tidak pernah ada tanpa input manual &mdash; lihat P0-04.</td>
+        </tr>
+        <tr>
+          <td>Izin &amp; sakit</td>
+          <td class="num">(izin + sakit) &times; 0</td>
+          <td>Selalu nol. Bila kebijakan klien memotong cuti tidak dibayar, sistem tidak punya tempat untuk itu.</td>
+        </tr>
+        <tr>
+          <td>Lembur</td>
+          <td class="num">tarif lembur &times; jam lembur</td>
+          <td>Default 1,5&times; hourly rate dari 173 jam/bulan &mdash; jam lembur ke-2 seharusnya 2&times;. Bila HR mengisi <code class="inline">overtimeHourly</code>, tarifnya <strong>datar untuk semua karyawan</strong> apa pun gaji.</td>
+        </tr>
+        <tr>
+          <td>Prorata masuk / keluar</td>
+          <td>tidak ada</td>
+          <td>Karyawan yang baru masuk 26 Juli tetap menerima gaji penuh bulan berikutnya. Karyawan yang dinonaktifkan <strong>hilang total</strong> dari payroll run &mdash; tanpa hak akhir.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Perubahan bonus tidak memicu perhitungan ulang pajak</h3>
+  <p>
+    Saat HR menambah bonus, endpoint menyalin <code class="inline">deductions</code>
+    yang sudah tersimpan tanpa menghitung ulang PPh 21 dan BPJS terhadap bruto baru.
+    Akibatnya pajak yang dipotong kurang dari seharusnya.
+  </p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Angka</th><th>Sebelum bonus</th><th>Setelah bonus +Rp10 jt</th><th>Seharusnya</th></tr></thead>
+      <tbody>
+        <tr><td>Gaji Kotor</td><td class="num">Rp43.950.000</td><td class="num">Rp53.950.000</td><td class="num">Rp53.950.000</td></tr>
+        <tr><td>PPh 21 (5%)</td><td class="num">Rp2.065.650</td><td class="num">Rp2.065.650 <span class="pill p-crit">tidak dihitung ulang</span></td><td class="num">Rp2.565.650</td></tr>
+        <tr><td><strong>Gaji Bersih</strong></td><td class="num">Rp39.247.350</td><td class="num"><strong>Rp49.247.350</strong></td><td class="num"><strong>Rp48.747.350</strong></td></tr>
+        <tr><td>Pajak kurang potong</td><td class="num">&mdash;</td><td class="num" style="color:var(--crit)"><strong>Rp500.000</strong></td><td class="num">&mdash;</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Kesalahan yang sama ada di sisi frontend &mdash; komponen <code class="inline">updateLine</code>
+    di store menghitung ulang bruto dan bersih dengan cara yang sama. Jadi tampilan
+    dan server saling cocok, dan sama-sama salah.
+  </p>
+</section>
+
+<!-- 6 =============================================================== -->
+<section id="akses">
+  <span class="sec-num">06 &middot; Kontrol Akses</span>
+  <h2>Role, permission, dan batas data</h2>
+  <p class="lede2">
+    RBAC ditegakkan di server, bukan sekadar disembunyikan di UI &mdash; ini fondasi
+    yang benar. Yang belum benar adalah <em>granularitas</em>-nya: penjaga akses
+    memeriksa kepemilikan baris, tetapi tidak memeriksa field mana yang boleh ditulis.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Aksi</th><th>Dokumentasi</th><th>Perilaku aktual</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Karyawan baca data miliknya</td><td>Sesuai</td><td>403 untuk data karyawan lain &mdash; terverifikasi</td><td><span class="pill p-ok">OK</span></td></tr>
+        <tr><td>Karyawan buka modul HR</td><td>Sesuai</td><td>Rute diarahkan ke <code class="inline">/saya</code>; API modul HR 403</td><td><span class="pill p-ok">OK</span></td></tr>
+        <tr><td>Karyawan ubah gaji sendiri</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> &mdash; naik jadi Rp999.999.999, masuk slip gaji</td><td><span class="pill p-crit">P0-01</span></td></tr>
+        <tr><td>Karyawan ubah absensi sendiri</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> &mdash; jam, menit kerja, menit lembur, dan status</td><td><span class="pill p-crit">P0-02</span></td></tr>
+        <tr><td>Karyawan setujui izin sendiri</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> lewat field <code class="inline">approved</code> di PATCH</td><td><span class="pill p-crit">P0-03</span></td></tr>
+        <tr><td>Manager baca karyawan</td><td>Sesuai (baca)</td><td>Lihat semua karyawan &mdash; termasuk gaji pokok</td><td><span class="pill p-ok">OK</span></td></tr>
+        <tr><td>Manager ubah karyawan</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> &mdash; termasuk gaji pokok karyawan mana pun</td><td><span class="pill p-crit">P0-05</span></td></tr>
+        <tr><td>Manager koreksi absensi</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> lewat API; UI menyembunyikan tombolnya saja</td><td><span class="pill p-crit">P0-05</span></td></tr>
+        <tr><td>Manager proses / bayar payroll</td><td>Hanya &ldquo;Direview&rdquo;</td><td><strong>Diizinkan</strong> &mdash; termasuk menandai run berstatus <em>paid</em></td><td><span class="pill p-crit">P0-05</span></td></tr>
+        <tr><td>Manager generate payroll</td><td>Tidak diizinkan</td><td><strong>Diizinkan</strong> &mdash; membuat periode baru</td><td><span class="pill p-crit">P0-05</span></td></tr>
+        <tr><td>Cakupan data manager</td><td>&ldquo;unitnya&rdquo;</td><td>Semua 7 departemen, 50 karyawan</td><td><span class="pill p-warn">P1-06</span></td></tr>
+        <tr><td>Akun nonaktif bisa masuk</td><td>Harus ditolak</td><td>Karyawan yang dinonaktifkan <strong>tetap login dan check-in</strong></td><td><span class="pill p-warn">P1-07</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Komentar kode di <code class="inline">rbac.ts:32</code> berbunyi
+    <em>&ldquo;manager boleh akses data unitnya&rdquo;</em>. Implementasinya tidak
+    begitu &mdash; semua peran selain employee mendapat akses ke seluruh tabel.
+    Komentar dan perilaku harus diselaraskan salah satu.
+  </p>
+</section>
+
+<!-- 7 =============================================================== -->
+<section id="temuan">
+  <span class="sec-num">07 &middot; Daftar Temuan</span>
+  <h2>21 temuan</h2>
+  <p class="lede2">
+    Setiap temuan di bawah disertai jejak kode dan bukti runtime. Buka temuan untuk
+    melihat detail, bukti, dan dampak.
+  </p>
+
+  <h3>P0 &mdash; kritis, blokir penawaran</h3>
+
+  <details class="find" open>
+    <summary>
+      <span class="sev p0">P0-01</span>
+      <span class="ttl">Karyawan dapat menulis gaji pokok dan tunjangan miliknya sendiri<span class="ref">employees/routes.ts:94</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">PATCH /api/employees/:id</code> memanggil
+        <code class="inline">assertEmployeeAccess</code>, yang untuk peran employee
+        hanya memeriksa <em>apakah id itu miliknya</em>. Tidak ada pemisahan field.
+       ofl Hal itu <code class="inline">basicSalary</code> dan
+        <code class="inline">allowances</code> lolos bersama <code class="inline">phone</code>.
+      </p>
+      <p class="impact"><b>Dampak.</b> Karyawan menentukan sendiri angkanya, dan angka itu
+      dipakai mesin hitung gaji. Slip gaji yang keluar dari sistem memuat nominal yang
+      ditetapkan karyawan, bukan HR.</p>
+      <pre class="ev">// PATCH /api/employees/EMP-0021  (token role = employee)
+→ 200 {"basicSalary":999999999,"allowances":[{"label":"X","amount":5000000}]}
+
+// lalu admin: POST /api/payroll/generate {"period":"2027-01"}
+→ baris EMP-0021: basicSalary 999999999, gross 1004999999, net 944699999</pre>
+      <p class="impact"><b>Perbaikan.</b> Pisahkan <em>field</em> yang boleh diubah
+      sendiri (telepon, alamat, email) dari field yang hanya boleh diubah HR, dan
+      batasi PATCH dengan <code class="inline">requireRole('admin')</code> atau
+      <code class="inline">requireHrOrManager</code>.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p0">P0-02</span>
+      <span class="ttl">Karyawan dapat mengubah timestamp, menit kerja, dan menit lembur miliknya sendiri<span class="ref">attendance/routes.ts:104</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Pola sama seperti P0-01 pada tabel absensi. Field
+        <code class="inline">checkIn</code>, <code class="inline">checkOut</code>,
+        <code class="inline">workMinutes</code>, <code class="inline">overtimeMinutes</code>,
+        dan <code class="inline">status</code> semuanya diterima dari klien tanpa
+        recalculation. Nilai <code class="inline">date</code> pun tidak diturunkan dari
+        <code class="inline">check_in</code>.
+      </p>
+      <p class="impact"><b>Dampak.</b> Menit lembur yang diklaim lebih besar menghasilkan
+      nominal lembur yang lebih besar di slip gaji. Status <em>hadir</em> yang dikirim
+     _manual pada jam 23:00 diterima tanpa penanda terlambat, sehingga potongan
+      keterlambatan hilang.</p>
+      <pre class="ev">// checkIn 02:00, checkOut 10:00 (jarak 1 menit), klaim 600 menit lembur
+POST /api/attendance {"employeeId":"EMP-0021","date":"2027-12-01",
+  "checkIn":"2027-12-01T01:00:00.000Z","checkOut":"2027-12-01T02:00:00.000Z",
+  "workMinutes":0,"overtimeMinutes":600,"status":"hadir"}
+→ 201  (diterima)
+
+// payroll periode 2027-12
+→ EMP-0021  overtimeHours 10  overtimeAmount 867050   ← 10 jam dibayar atas span 1 menit
+
+// tanggal tidak konsisten dengan check_in
+POST /api/attendance {"employeeId":"EMP-0006","date":"2028-03-15",
+  "checkIn":"2020-01-01T02:00:00.000Z",...}
+→ 201  (date 2028-03-15, checkIn 2020-01-01, diterima)</pre>
+      <p class="impact"><b>Perbaikan.</b> Server yang harus menghitung
+      <code class="inline">workMinutes</code>, <code class="inline">overtimeMinutes</code>,
+      dan <code class="inline">status</code> dari <code class="inline">check_in</code> /
+      <code class="inline">check_out</code> dan jadwal kerja. Klien hanya mengirim waktu
+      masuk dan keluar.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p0">P0-03</span>
+      <span class="ttl">Persetujuan izin dan sakit dapat dilewati &mdash; karyawan menyetujui pengajuannya sendiri<span class="ref">attendance/routes.ts:104</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Ada endpoint persetujuan khusus <code class="inline">POST /api/attendance/:id/approval</code>
+        yang dibatasi <code class="inline">requireHrOrManager</code>. Tapi field
+        <code class="inline">approved</code>, <code class="inline">approvedBy</code>, dan
+        <code class="inline">approvedAt</code> juga ada di skema PATCH umum, yang hanya
+        dijaga kepemilikan baris.
+      </p>
+      <p class="impact"><b>Dampak.</b> Alur persetujuan yang terlihat di layar dan
+      tercatat di audit log dapat dilewati sepenuhnya. Persetujuan di UI kehilangan
+      makna sebagai kontrol.</p>
+      <pre class="ev">POST /api/attendance {"employeeId":"EMP-0021","date":"2026-11-11",
+  "status":"izin","approved":true,"approvedBy":"Fake Manager"}
+→ 201  {"approved":true,"approvedBy":"Fake Manager"}</pre>
+      <p class="impact"><b>Perbaikan.</b> Cabut <code class="inline">approved</code>,
+      <code class="inline">approvedBy</code>, <code class="inline">approvedAt</code> dari
+      skema PATCH. Kotak <code class="inline">approved</code> hanya boleh diisi lewat
+      endpoint persetujuan.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p0">P0-04</span>
+      <span class="ttl">Ketidakhadiran tanpa jejak dibayar penuh &mdash; status alpha tidak pernah dibuat otomatis<span class="ref">src/lib/payroll.ts:39</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Mesin hitung menghitung alpha dari baris absensi yang <em>ada</em>. Tidak ada
+        penjadwal, cron, atau proses harian di server yang membuat baris alpha untuk hari
+        kerja yang terlewat. Konfigurasi <code class="inline">workingDays</code> sendiri
+        tidak dipakai di mana pun untuk perhitungan &mdash; hanya ditampilkan di layar.
+      </p>
+      <p class="impact"><b>Dampak.</b> Karyawan yang tidak check-in sama sekali
+      Generate baris alpha &mdash; ia tidak muncul di rekap dan tidak terkena potongan.
+      Potongan alpha Rp500.000 hanya berlaku kalau HR atau karyawan yang mengisinya
+      secara manual. Ini kebocoran/linux yang langsung ke dompet.</p>
+      <pre class="ev">// payroll periode 2027-09, EMP-0005 tanpa satu pun baris absensi
+→ {"basicSalary":16500000,"gross":17000000,"net":15980000}
+→ deductions: [BPJS Kesehatan, BPJS Ketenagakerjaan]   ← tidak ada Potongan Absensi
+→ (dibandingEMP-0005 di 2026-09: alpha 0, total 22 hari kerja tercatat)</pre>
+      <p class="impact"><b>Perbaikan.</b> Tambahkan proses harian (cron) yang menutup
+      hari kerja yang terlewat menjadi alpha, dan hitung jumlah hari kerja efektif dari
+      <code class="inline">working_days</code>. Posting absensi yang lewat harus tetap
+      bisa dikoreksi HR, tetapi harus tetap masuk periode payroll yang benar.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p0">P0-05</span>
+      <span class="ttl">Manager possesses akses tulis di luar dokumentasi &mdash; gaji karyawan, absensi, dan payroll berstatus paid<span class="ref">app.ts:41</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Seluruh router payroll dijaga <code class="inline">requireHrOrManager</code> tanpa
+        pemisahan finer per aksi. <code class="inline">PATCH /api/employees/:id</code> dan
+        <code class="inline">PATCH /api/attendance/:id</code> tidak punya penjaga peran sama
+        sekali. UI menyembunyikan tombolnya, tetapi쇠 API terbuka.
+      </p>
+      <p class="impact"><b>Dampak.</b> Manajer unit dapat menaikkan gaji karyawan mana pun,
+      mengubah menit kerja dan lembur absensi siapa pun, membuat periode payroll baru,
+        dan menandai payroll yang sudah dibayar sebagai <em>paid</em> lagi. Pada organisasi
+        50 karyawan, manajer dan HR adalah pihak yang salingani cek &mdash; pemisahan
+        tanggung jawab yang天了 hilang.</p>
+      <pre class="ev">// token role = manager
+PATCH /api/employees/EMP-0005 {"basicSalary":99000000}   → 200
+PATCH /api/attendance/ATT-2026-11-05-EMP-0001 {"workMinutes":999,"overtimeMinutes":480} → 200
+PATCH /api/payroll/PAY-2026-11/status {"status":"paid"}  → 200
+PATCH /api/payroll/PAY-2026-10/lines/EMP-0003 {"bonus":777} → 200   (run berstatus paid)
+POST /api/payroll/generate {"period":"2027-02"}          → 201</pre>
+      <p class="impact"><b>Perbaikan.</b> Pisahkan hak <em>lihat</em>, <em>koreksi
+      absensi</em>, <em>review payroll</em>, <em>proses</em>, dan <em>bayar</em> sebagai
+      peran terpisah. Terapkan pada route, bukan pada visibilitas tombol.</p>
+    </div>
+  </details>
+
+  <h3>P1 &mdash; tinggi</h3>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-06</span>
+      <span class="ttl">PPh 21 dan BPJS bukan rumus resmi Indonesia; rate default PPh 21 adalah 0%<span class="ref">src/lib/payroll.ts:63</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        PPh 21 dihitung sebagai tarif datar atas (bruto &minus; potongan &minus; ambang).
+        Resmi Indonesia memakai bracket 5/15/25/30&nbsp;% atas penghasilan neto tahunan,
+        dikurangi PTKIP per status Kawin dan jumlah tanggungan, lalu dihitung bulanan
+        melalui TER. Ambang 60.000.000 diperlakukan sebagai pengurang bulanan, padahal
+        PTKIP resmi Rp54.208.333 per tahun.
+      </p>
+      <p class="impact"><b>Dampak.</b> Tiga slip gaji pada data demo <strong>tidak memuat
+      pajak sama sekali</strong>, karena <code class="inline">pph21Rate</code> default 0.
+      Angka BPJS 4&nbsp;% dan 2&nbsp;% terlihat resmi di depan klien, padahal 2&nbsp;%
+      tidak memetakan ke satu pun komponen JHT/JKK/JKM/JKP.</p>
+      <pre class="ev">// payroll_config default di seed.ts:328
+pph21Rate: 0,  pph21Threshold: 60000000,
+bpjsKesehatanRate: 4,  bpjsKetenagakerjaanRate: 2
+
+// slip EMP-0001 2026-11 (dari DB) — tidak ada baris PPh 21
+deductions: [BPJS Kesehatan (4%) 1758000, BPJS Ketenagakerjaan (2%) 879000]</pre>
+      <p class="impact"><b>Perbaikan.</b> Implementasikan PTKIP per status Kawin dan
+      jumlah tanggungan, bracket progresif, dan TER bulanan. Pisahkan JHT, JKK, JKM, JKP
+      sebagai baris potongan terpisah. Dosakan batas maksimum BPJS Kesehatan.aji
+      Per落差 hitung\rfloor hitung</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-07</span>
+      <span class="ttl">Koreksi absensi setelah payroll dibuat tidak pernah masuk ke payroll<span class="ref">payroll/routes.ts:47</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">payroll_runs.period</code> punya batasan UNIQUE, dan tidak ada
+        endpoint DELETE maupun tombol regenerasi. Satu-satunya jalan adalah HR mengoreksi
+        48 baris satu per satu &mdash; dan tiap koreksi tidak menghitung ulang PPh 21
+        (P1-08).
+      </p>
+      <p class="impact"><b>Dampak.</b> Ini alur kerja wajib setiap bulan: daftar hadir
+      selalu berubah setelah payroll dibuat, jadi setiap periode berakhir dengan 48
+      penyesuaian manual. Untuk 50 karyawan, ini jam kerja HR per bulan, dan setiap
+      penyesuaian manual adalah peluang salah ketik yang tidak tertangkap validasi.</p>
+      <pre class="ev">// absensi baru untuk periode payroll yang sudah ada
+POST /api/attendance {"employeeId":"EMP-0002","date":"2027-11-10",...overtimeMinutes:600}
+→ 201
+// baris payroll EMP-0022 tidak berubah
+→ overtimeHours 0   overtimeAmount 0   net 29424350   (masih sama)
+// generate ulang
+POST /api/payroll/generate {"period":"2027-11"}   → 409  "Payroll untuk periode 2027-11 sudah dibuat"</pre>
+      <p class="impact"><b>Perbaikan.</b> Sediakan alur &ldquo;recalculate&rdquo;: payroll
+      draft dihitung ulang dari absensi terkini. Untuk periode yang sudah dibayar, buat
+      run revisi tanpa merusak slip yang sudah terbit.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-08</span>
+      <span class="ttl">Perubahan bonus atau potongan tidak menghitung ulang PPh 21 dan BPJS<span class="ref">payroll/routes.ts:114</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        PATCH baris payroll menyalin array <code class="inline">deductions</code> yang
+        sudah tersimpan. PPh 21 dan BPJS dihitung pada saat generate terhadap bruto lama,
+        lalu dipakai ulang apa adanya ketika bruto berubah.
+      </p>
+      <p class="impact"><b>Dampak.</b> Pajak kurang potong. Pada contoh bonus Rp10 juta,
+      pajak tertahan Rp500.000 di bawah seharusnya. Diulang 48 kali dalam satu periode,
+     圣经 magnitude-nya menjadi material bagi penggajian.</p>
+      <pre class="ev">PATCH /api/payroll/PAY-2027-11/lines/EMP-0001 {"bonus":10000000}
+→ gross 53950000   net 49247350
+→ deductions masih: PPh 21 (5%) 2065650
+→ seharusnya PPh 21 2565650  → net 48747350   (kurang potong Rp500.000)</pre>
+      <p class="impact"><b>Perbaikan.</b> Hitung ulang seluruh komponen turunan
+      (BPJS, PPh 21) dari bruto baru setiap kali baris diubah. Satu fungsi
+      <code class="inline">recomputeLine</code> dipakai bersama oleh generate dan PATCH.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-09</span>
+      <span class="ttl">Tidak ada proses pembuatan akun login &mdash; karyawan yang baru ditambah tidak bisa masuk<span class="ref">employees/routes.ts:78</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Tambah karyawan hanya menulis ke tabel <code class="inline">employees</code>.
+        Tabel <code class="inline">users</code> hanya diisi oleh skrip seed, dan router
+        <code class="inline">/api/users</code> hanya punya GET &mdash; tidak ada endpoint
+        pembuatan, perubahan peran, nonaktivasi, atau reset password.
+      </p>
+      <p class="impact"><b>Dampak.</b> Hanya 3 akun demo yang bisa masuk. Klien dengan 50
+      karyawan akan butuh 50 akun, dan saat rollout ada 47 orang yang tidak bisa masuk
+      sistem. Ini bukan cacat kecil &mdash; inirowed阻断 dari rollout.</p>
+      <pre class="ev">POST /api/employees {"id":"EMP-NOLOGIN","email":"nologin@demo.co.id",...}
+→ 201  (karyawan dibuat)
+POST /api/auth/login {"email":"nologin@demo.co.id","password":"Karyawan123!"}
+→ 401  (tidak ada akun)
+
+// endpoint users yang tersedia: hanya
+GET /api/users  → 200</pre>
+      <p class="impact"><b>Perbaikan.</b> Endpoint pembuatan akun dengan initial password
+      (bukan wajib diubah di versi pertama), reset password, ubah peran, dan
+      nonaktivasi akun &mdash; sekalian mengikat nonaktivasi akun dengan status karyawan.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-10</span>
+      <span class="ttl">Karyawan yang dinonaktifkan masih bisa login dan check-in<span class="ref">auth/routes.ts:63</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Login memeriksa <code class="inline">users.active</code>, tapi nonaktivasi dari UI
+        hanya mengubah <code class="inline">employees.status</code>. Keduanya tidak
+        terikat. denser الأصل Sebaliknya, karyawan bisa menyalakan kembali statusnya
+        sendiri lewat PATCH karena <code class="inline">status</code> termasuk field yang
+        lolos (P0-01).
+      </p>
+      <p class="impact"><b>Dampak.</b> Lengang dari perusahaan tidak benar-benar keluar
+      dari sistem. Refresh token berlaku 7 hari, jadi akun yang ditinggalkan tetap hidup
+      berminggu-minggu.</p>
+      <pre class="ev">// admin: POST /api/employees/EMP-0021/status {"status":"inactive"} → 200
+// karyawan (token masih berlaku):
+PATCH /api/employees/EMP-0021 {"status":"active"}      → 200  status: "active"
+POST /api/attendance {"employeeId":"EMP-0021","date":"2028-05-02",...} → 201</pre>
+      <p class="impact"><b>Perbaikan.</b> Satukan status: satu aksi nonaktifkan yang
+      menyentuh <code class="inline">employees.status</code> dan
+      <code class="inline">users.active</code> sekaligus, cabut refresh token aktif, dan
+      larang field <code class="inline">status</code> di jalur tulis karyawan.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-11</span>
+      <span class="ttl">Payroll yang sudah dibayar masih bisa diubah, dan status tidak dijaga urutannya<span class="ref">payroll/routes.ts:83</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">PATCH /api/payroll/:id/lines/:employeeId</code> tidak
+        memeriksa status run, dan <code class="inline">PATCH /api/payroll/:id/status</code>
+        menerima keempat status tanpa validasi transisi.
+      </p>
+      <p class="impact"><b>Dampak.</b> Slip gaji yang sudah diserahkan ke karyawan bisa
+        berubah nominalnya tanpa jejak pada slip itu sendiri. Status <em>paid</em> bisa
+        dikembalikan ke <em>draft</em> sementara <code class="inline">paid_at</code> tetap
+        terisi, jadi data payslip dan statusnya bertentangan.</p>
+      <pre class="ev">// run PAY-2026-10 status paid, paidAt 2026-10-27
+PATCH /api/payroll/PAY-2026-10/lines/EMP-0001 {"bonus":5000000}   → 200
+→ gross 57468021  net 53651021   (slip yang sudah terbit berubah)
+
+PATCH /api/payroll/PAY-2026-10/status {"status":"draft"}            → 200
+→ status "draft"   paidAt masih "2026-10-27T08:00:00.000Z"</pre>
+      <p class="impact"><b>Perbaikan.</b> Kunci baris payroll pada status
+      <em>paid</em>. Validasi transisi status (draft &rarr; reviewed &rarr; processed &rarr;
+      paid) dan tolak mundur. Untuk koreksi setelah bayar, buat run revisi.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p1">P1-12</span>
+      <span class="ttl">Validasi server untuk absensi sangat tipis &mdash; jam pulang sebelum jam masuk diterima<span class="ref">attendance/routes.ts:104</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Skema zod memvalidasi bentuk angka, bukan konsistensinya. Tidak ada pemeriksaan
+        bahwa <code class="inline">checkOut &gt; checkIn</code>, bahwa menit kerja
+        sesuai dengan selisih jam, bahwa statushaven't derivasi dari jadwal kerja,
+        maupun bahwa tanggal bukan masa lalu atau masa depan.
+      </p>
+      <p class="impact"><b>Dampak.</b> Seluruh basis hitung gaji &mdash; durasi kerja dan
+      lembur &mdash; berasal dari angka yang dikirim klien. Server tidak pernah
+        mengoreksinya.</p>
+      <pre class="ev">POST /api/attendance {"checkIn":"2026-11-06T10:00:00Z",
+  "checkOut":"2026-11-06T02:00:00Z","workMinutes":480,"status":"hadir"}
+→ 201   (checkOut sebelum checkIn, diterima)
+
+POST /api/attendance {"checkIn":"2026-11-12T16:00:00Z","status":"hadir"}
+→ 201   (checkIn jam 23:00 WIB tetapi status dikirim "hadir", tidak ditandai terlambat)</pre>
+      <p class="impact"><b>Perbaikan.</b> Validasi lintas-field di server: urut jam,
+      konsistensi durasi, penentuan status dari jadwal, dan batas tanggal (tolak masa
+      depan, batasi masa lalu).</p>
+    </div>
+  </details>
+
+  <h3>P2 &mdash; sedang</h3>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-13</span>
+      <span class="ttl">Potongan telat, alpha, dan lembur tidak proporsional terhadap gaji<span class="ref">src/lib/payroll.ts:41</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Potongan telat = jumlah terlambat &times; Rp15.000 &times; 4 (empat jam ditulis mati
+        di kode). Alpha = Rp500.000 per hari. Keduanya nominal datar, tidak mengikuti
+        skala gaji. Tarif lembur pun datar bila HR mengisi
+        <code class="inline">overtimeHourly</code>.
+      </p>
+      <p class="impact"><b>Dampak.</b> Karyawan bergaji Rp5,5 juta dan Rp55 juta
+      terkena potongan identik. Untuk klien 50 karyawan dengan struktur gaji beragam,
+       UELANG ketimpangan ini akan noticed pada sesi demo.</p>
+      <pre class="ev">// EMP-0003 basic Rp55.400.000 vs EMP-0005 basic Rp16.500.000
+// keduanya 10 jam lembur, tarif lembur configured Rp50.000/jam
+→ EMP-0003 overtimeAmount 500000
+→ EMP-0005 overtimeAmount 500000</pre>
+      <p class="impact"><b>Perbaikan.</b> Turunkan tarif lembur dari
+        <code class="inline">hourly_rate = (pokok + tunjangan tetap) / 173</code>, pakai
+        bracket 1,5&times; lalu 2&times; sesuai regulations, dan turunkan potongan
+        keterlambatan dari jumlah menit keterlambatan aktual.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-14</span>
+      <span class="ttl">Kolom attendance_deduction meleset dari data potongan setelah HR mengedit baris<span class="ref">payroll/routes.ts:135</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Saat generate, <code class="inline">attendance_deduction</code> diisi dan
+        potongan absensi juga muncul sebagai entri di array
+        <code class="inline">deductions</code>. Saat HR menghapus entri itu lewat
+        antarmuka, PATCH menulis array <code class="inline">deductions</code> tetapi tidak
+        pernah menyentuh kolom <code class="inline">attendance_deduction</code>.
+      </p>
+      <p class="impact"><b>Dampak.</b> Halaman detail payroll tetap menampilkan
+      &ldquo;Potongan absensi: Rp60.000 &mdash; dihitung otomatis&rdquo; padahal
+      potongannya sudah dihapus dari perhitungan gaji. Layar berbohong tentang nominal.</p>
+      <pre class="ev">PATCH /api/payroll/PAY-2026-11/lines/EMP-0002
+  {"deductions":[BPJS Kesehatan, BPJS Ketenagakerjaan]}   ← Potongan Absensi dihapus
+→ net naik dari 32281036 ke 32341036
+→ attendanceDeduction tetap 60000  (kolom tidak disentuh)
+→ UI: "Potongan absensi: Rp60.000 — dihitung otomatis dari catatan kehadiran"</pre>
+      <p class="impact"><b>Perbaikan.</b> Karena <code class="inline">attendance_deduction</code>
+      sepenuhnya turunan dari array <code class="inline">deductions</code>, hapus
+      kolomnya dan hitung di tempat yang sama.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-15</span>
+      <span class="ttl">Konfigurasi hari kerja dan batas terlambat tidak dipakai untuk perhitungan mana pun<span class="ref">src/lib/format.ts</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">workingDays</code> dan <code class="inline">lateThreshold</code>
+        disimpan, diedit di Pengaturan, dan ditampilkan &mdash; tapi tidak pernah dipakai
+        untuk menentukan status terlambat, menghitung hari kerja, atau memvalidasi
+        check-in di hari libur. Penentuan terlambat memakai
+        <code class="inline">schedule.checkIn</code> (bukan <code class="inline">lateThreshold</code>),
+        dan ambang lembur ditulis mati sebagai 9 jam.
+      </p>
+      <p class="impact"><b>Dampak.</b> HR mengubah jadwal kerja di Pengaturan dan
+        tidak ada yang berubah &mdash;界面 terlihat seperti konfigurasi bekerja. Ini
+        jebakan yang做的就是 mahal saat klien mencobanya sendiri.</p>
+      <pre class="ev">// lateThreshold: '08:00'  →  dipakai hanya di teks tampilan
+// MyAttendancePage.tsx:131  thresholdMinutes(state.schedule.checkIn)   ← checkIn, bukan lateThreshold
+// AbsensiPage.tsx:266        elapsed - 9 * 60                          ← ambang lembur hardcoded
+// grep workingDays  → hanya types, seed, settings, dan tampilan</pre>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-16</span>
+      <span class="ttl">Seluruh tabel absensi dikirim ke klien di setiap muat halaman<span class="ref">services/state.ts</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">GET /api/bootstrap</code> mengembalikan seluruh baris
+        absensi tanpa paginasi. Endpoint <code class="inline">GET /api/attendance</code>
+        punya <code class="inline">LIMIT 2000</code> yang memotong data diam-diam.
+      </p>
+      <p class="impact"><b>Dampak.</b> Payload 2.409 baris = 875&nbsp;KB pada setiap muat
+      halaman. Proyeksi 50 karyawan &times; 12 bulan = sekitar 13.200 baris = 4,6&nbsp;MB
+      per muat, 24 bulan = 9,2&nbsp;MB. Di VPS Rp250&nbsp;ribu/bulan dengan koneksi
+      seluler karyawan, ini lambat dan boros. Setelah 13.200 baris, endpoint
+      <code class="inline">/api/attendance</code> mulai kehilangan data tanpa
+      pemberitahuan.</p>
+      <pre class="ev">// bootstrap: 2409 baris → 875130 byte
+GET /api/attendance → 2000 item   (tabel punya 2409 → 409 baris hilang diam-diam)</pre>
+      <p class="impact"><b>Perbaikan.</b> Bootstrap hanya kirim ringkasan yang dibutuhkan
+      beranda. Absensi diambil per periode dengan paginasi. Naikkan batas atau hapus
+      <code class="inline">LIMIT</code> yang menyesatkan.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-17</span>
+      <span class="ttl">Setiap check-out biasa ditandai sebagai &ldquo;koreksi HR&rdquo; di audit<span class="ref">attendance/routes.ts:104</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        PATCH absensi selalu menyalakan <code class="inline">corrected = true</code> dan
+        mengisi <code class="inline">corrected_by</code> dengan nama pelaku. Check-out
+        normal oleh karyawanpun melewati jalur itu.
+      </p>
+      <p class="impact"><b>Dampak.</b> Panel audit dan drawer detail menampilkan
+      &ldquo;Data telah dikoreksi oleh HR&rdquo; untuk	check-out biasa. Audit trail
+        berisi ruido, dan koreksi HR yang sesungguhnya ikut tercampur di dalamnya.
+        Pada sistem yang恰恰 menjadi alat bukti kehadiran, ini merusak nilainya.</p>
+      <pre class="ev">// check-out biasa oleh karyawan EMP-0021
+PATCH /api/attendance/ATT-2027-12-01-EMP-0021 {"checkOut":"...","workMinutes":480}
+→ corrected: true   correctedBy: "Fajar Setiawan"</pre>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-18</span>
+      <span class="ttl">Tidak ada rate limit, lockout, reset password, atau endpoint nonaktivasi akun<span class="ref">auth/routes.ts</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Login membandingkan bcrypt tanpa pembatasan percobaan. 20 percobaan salah
+        berturut-turut semuanya dijawab 401 dan login yang benar tetap berhasil
+        sesudahnya. Tidak ada endpoint ubah/reset password, dan tidak ada endpoint
+        untuk mengubah <code class="inline">users.active</code>.
+      </p>
+      <p class="impact"><b>Dampak.</b> Password demo &ldquo;Admin123!&rdquo; yang tampil
+        di halaman login &mdash; dengan nama akun yang juga ditampilkan di halaman login
+        &mdash; adalah titik masuk pertama yang akan dicoba siapa pun yang menemukan URL.
+        Untuk sistem yang memuat data gaji, itu tidak bisa dibiarkan.</p>
+      <pre class="ev">// 20 percobaan salah password
+401 401 401 401 401 401 401 401 401 401 401 401 401 401 401 401 401 401 401 401
+// lalu login benar
+200</pre>
+      <p class="impact"><b>Perbaikan.</b> Rate limit per IP dan per akun, lockout
+      sementara, dan reset password berbasis admin. Hapus blokir kredensial demo dari
+      build produksi.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-19</span>
+      <span class="ttl">Tidak ada mekanisme deployment produksi maupun backup<span class="ref">start-demo.sh</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        Yang ada hanya skrip demo: container Postgres, <code class="inline">npm start</code>
+        API, dan <code class="inline">vite dev</code>. Tidak ada Dockerfile untuk
+        aplikasi, unit systemd, konfigurasi reverse proxy, TLS, CI, skrip migrasi
+        untuk produksi, maupun <code class="inline">pg_dump</code> terjadwal.
+      </p>
+      <p class="impact"><b>Dampak.</b> Tawaran&BAutomate mencakup hosting dan domain,
+        sehinggaajo这些东西 ini bagian dari scope. Tanpa backup, satu kegagalan disk
+        berarti seluruh riwayat gaji 50 karyawan hilang permanen. Flywheel托管 hosting
+        harus dibangun dari nol, dan ini item biaya tersembunyi dari angka
+        Rp3&ndash;3,5 juta.</p>
+      <p class="impact"><b>Perbaikan.</b> Dockerfile aplikasi, migrasi dijalankan saat
+        deploy, backup harian <code class="inline">pg_dump</code> dengan retensi dan
+        satu uji pemulihan terjadwal, plus runbook operasional.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-20</span>
+      <span class="ttl">Kredensial dan secret default ada di dalam kode<span class="ref">config.ts:14</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">config.ts</code> jatuh ke nilai default yang diketahui publik
+        bila environment variable tidak terisi: <code class="inline">dev-access-secret-change-me</code>,
+        <code class="inline">dev-refresh-secret-change-me</code>, dan
+        <code class="inline">postgres://hris:hris@localhost:5433/hris</code>. Berkas
+        <code class="inline">server/.env</code> sendiri memuat secretplsial dan sudah
+        masuk <code class="inline">.gitignore</code> &mdash; tetapi direktori ini bukan
+        repository git sama sekali, jadi tidak ada riwayat yang melindungi dari
+        kebocoran.
+      </p>
+      <p class="impact"><b>Dampak.</b> Deployment keliru">&mdash; satu variabel yang
+      lupa diisi &mdash; berjalan dengan secret yang bisa ditebak orang. Untuk sistem
+      gajian, itu berarti siapa pun bisa menandatangani token akses.</p>
+      <p class="impact"><b>Perbaikan.</b> Hilangkan nilai default pada produksi: kalau
+        <code class="inline">JWT_SECRET</code> kosong, proses harus berhenti. Inisialisasi
+        repository git dengan <code class="inline">.gitignore</code> yang benar.</p>
+    </div>
+  </details>
+
+  <details class="find">
+    <summary>
+      <span class="sev p2">P2-21</span>
+      <span class="rtl">Endpoint laporan dan audit tidak pernah dipakai frontend; log audit di layar berasal dari memori klien<span class="ref">store/AppContext.tsx:138</span></span>
+      <span class="chev">&rsaquo;</span>
+    </summary>
+    <div class="body">
+      <p>
+        <code class="inline">/api/reports/*</code> dan <code class="inline">/api/audit</code>
+        berfungsi di server, tapi tidak ada pemanggilnya di frontend. Laporan dihitung
+        ulang di browser dari state. Sementara itu, lonceng notifikasi di <span class="mono">Topbar</span>
+        membaca <code class="inline">state.audit</code>, yang diisi fungsi
+        <code class="inline">logAudit</code> di memori klien &mdash; hilang saat halaman
+        dimuat ulang, dan berbeda dari <code class="inline">audit_log</code> di server.
+      </p>
+      <p class="impact"><b>Dampak.</b> Dua sumber kebenaran untuk audit, dan yang
+      ditampilkan ke pengguna adalah yang salah &mdash; hilang begitu refresh. Log
+        server yang sebenarnya sudah benar dan lengkap, tinggal dibaca.</p>
+    </div>
+  </details>
+</section>
+
+<!-- 8 =============================================================== -->
+<section id="operasional">
+  <span class="sec-num">08 &middot; Operasional &amp; Komersial</span>
+  <h2>Keberlanjutan dan angka journya</h2>
+  <p class="lede2">
+    Tiga hal yang biasanya luput dari audit fitur tapi menentukan apakah produk
+    bisa dijual dan dipertanggungjawabkan.
+  </p>
+
+  <h3>1. Biaya hosting tidak muat di angka-centric yangicron</h3>
+  <p>
+    Rp3,0&ndash;3,5 juta per tahun = sekitar Rp250.000&ndash;292.000 per bulan.
+    VPS 2 vCPU / 2&nbsp;GB untuk aplikasi Node + PostgreSQL + domain sudah memakan
+    Rp150.000&ndash;250.000 per bulan. Sisa untuk operasional, backup, monitoring, dan
+    dukungan teknis sangat tipis, sebelum memperhitungkan waktu pengembangan
+    remediasi dan Aero list sorted.
+  </p>
+  <p class="note">
+    Rekomendasi posisi: tawarkan paket <strong>Attendance + Payroll ringkas</strong>
+    dengan batasan jelas &mdash; 50 karyawan, 1 periode payroll, tanpa integrasi bank,
+    tanpa THR, PPh 23, dan kasbon di v1 &mdash; dan jadikan gap di temuan P0/P1 sebagai
+    peta jalan Jahres, bukan Presumably tersembunyi dalam harga.
+  </p>
+
+  <h3>2. Backup dan pemulihan belum ada sama sekali</h3>
+  <p>
+    Tidak ada skrip <code class="inline">pg_dump</code>, tidak ada jadwal, tidak ada
+    uji pemulihan. Untuk sistem yang menyimpan riwayat gaji, ini satu-satunya hal yang
+    tidak boleh ditunda &mdash; seluruh manfaat produk hilang kalau datanya hilang.
+  </p>
+
+  <h3>3. Audit log server sudah benar &mdash; tinggal utilized</h3>
+  <p>
+    Setiap perubahan karyawan, absensi, payroll, dan pengaturan sudah tercatat di
+    tabel <code class="inline">audit_log</code> lengkap dengan pelaku dan waktunya,
+    termasuk jejak koreksi. Yang belum ada adalah penampilannya, dan pemisahan
+    penandaan <em>koreksi HR</em> dari check-out biasa (P2-17). Detail audit yang
+   _combined_ ini adalah nilai jual bagi klien yang bergerak di industri dengan
+    serbaguna.
+  </p>
+</section>
+
+<!-- 9 =============================================================== -->
+<section id="rekomendasi">
+  <span class="sec-num">09 &middot; Rekomendasi</span>
+  <h2>Urutan kerja</h2>
+
+  <h3>Tahap 1 &mdash; sebelum demo ke klien (2&ndash;3 minggu)</h3>
+  <ol class="steps">
+    <li>Tutup P0-01 s/d P0-05: pisahkan field yang boleh ditulis sendiri dari field milik HR, kunci akses tulis manager, dan cabut <code class="inline">approved</code> dari jalur PATCH.</li>
+    <li>Buat alpha otomatis untuk hari kerja yang terlewat, dan pakai <code class="inline">workingDays</code> untuk menghitung hari kerja efektif.</li>
+    <li>Kunci baris payroll pada status <em>paid</em> dan validasi urutan status.</li>
+    <li>Hitung ulang PPh 21 dan BPJS setiap kali baris payroll berubah.</li>
+    <li>Nonaktifkan kredensial demo di halaman login, tambahkan rate limit login, dan hapus nilai default secret.</li>
+  </ol>
+
+  <h3>Tahap 2 &mdash; sebelum kontrak pertama (3&ndash;4 minggu)</h3>
+  <ol class="steps">
+    <li>Implementasikan PPh 21 resmi: PTKIP per status Kawin dan jumlah tanggungan, bracket progresif, TER bulanan; pisahkan JHT/JKK/JKM/JKP sebagai baris tersendiri.</li>
+    <li>Sediakan alur <em>recalculate</em> payroll dan run revisi untuk koreksi setelah bayar.</li>
+    <li>Tambahkan manajemen akun: buat, reset password, ubah peran, nonaktifkan &mdash; terikat dengan status karyawan.</li>
+    <li>Samakan server dan frontend pada aturan yang sama: server menghitung durasi, lembur, dan status; klien hanya mengirim waktu.</li>
+    <li>Pakai <code class="inline">lateThreshold</code> dan <code class="inline">schedule.checkOut</code> sebagai sumber tunggal aturan lembur dan keterlambatan.</li>
+  </ol>
+
+  <h3>Tahap 3 &mdash; setelah kontrak pertama (2&ndash;3 minggu)</h3>
+  <ol class="steps">
+    <li>Bangun jalur produksi: Dockerfile, migrasi otomatis saat deploy, backup harian dengan uji pemulihan, dan runbook.</li>
+    <li>Perbaiki agar slip gaji, rekap, dan laporan bersumber dari satu perhitungan yang sama.</li>
+    <li>Tambahkan prorata masuk dan hak akhir untuk karyawan yang berhenti.</li>
+    <li>Pecah muat bootstrap dan tambahkan paginasi pada endpoint absensi.</li>
+    <li>Tawarkan integrasi yang paling sering diminta berikutnya: kirim slip gaji via WhatsApp atau email, lalu ekspor ke pembayaran bank.</li>
+  </ol>
+
+  <div class="note">
+    <strong>Yang tidak perlu dikerjakan.</strong> Tidak ada modul rekrutmen, performance
+    management, atau employee engagement, dan tidak perlu ada untuk kebutuhan yang
+    disampaikan. Fokus remediation di atas sudah menutup seluruh kebutuhan yang
+    disebut klien, dengan sisa anggaran untuk Genuine containment, bukan perluasan
+    cakupan.
+  </div>
+</section>
+
+<!-- 10 ============================================================== -->
+<section id="metodologi">
+  <span class="sec-num">10 &middot; Metodologi</span>
+  <h2>Bagaimana temuan ini diperoleh</h2>
+  <p class="lede2">
+    Audit ini hanya membaca dan menjalankan sistem. Tidak ada baris kode yang diubah,
+    dan tidak ada file yang dihapus atau ditambahkan.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>Langkah</th><th>Metode</th><th>Hasil</th></tr></thead>
+      <tbody>
+        <tr><td>Struktur project</td><td>Pembacaan seluruh 60 berkas: 20 modul server, 24 komponen/halaman frontend, shared types, seed, dan skema SQL</td><td class="num">7.279 baris</td></tr>
+        <tr><td>Uji otomatis proyek</td><td><code class="inline">test_api.py</code> (69 endpoint per peran) dan <code class="inline">test_features.py</code> (41 fitur lewat Playwright + verifikasi ke API)</td><td class="num">110/110 lulus</td></tr>
+        <tr><td>Uji batas akses</td><td>Permintaan API langsung memakai token tiap peran: 20 endpoint &times; 3 peran, termasuk percobaan akses lintas karyawan dan lintas peran</td><td class="num">12 dentasan/skrip</td></tr>
+        <tr><td>Uji integritas gaji</td><td>Perhitungan ulang seluruh 48 baris tiap periode dengan semantik pembulatan identik JavaScript, lalu pencocokan dengan isi database</td><td class="num">0 selisih</td></tr>
+        <tr><td>Uji rantai manipulasi</td><td>Menelusurijejak penuh dari masukan karyawan sampai nominal di slip gaji: edit gaji, edit menit lembur, fabrikasi absensi masa lalu dan masa depan, dan pemecahan bonus</td><td class="num">9 skenario</td></tr>
+        <tr><td>Uji konsistensi aturan</td><td>Perbandingan rumus lembur antara data seed dan aplikasi pada 7 kombinasi jam, serta audit pemakaian setiap field konfigurasi</td><td class="num">4 selisih</td></tr>
+        <tr><td>Uji operasional</td><td>Login gagal berulang, ukuran payload bootstrap, penolakan generate ulang, dan edemaan status payroll</td><td class="num">6 pemeriksaan</td></tr>
+        <tr><td>Pemulihan</td><td>Database dikembalikan ke keadaan seed bersih setelah pengujian</td><td class="num">50 karyawan<br>2.400 absensi<br>3 payroll run</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Uji otomatis proyek lulus seluruhnya, tetapi tidak satu pun dari 21 temuan ini
+    berada dalam cakupannya &mdash; uji yang ada memeriksa apakah endpoint merespons
+    <em>200</em> untuk peran yang benar, bukan apakah field yang dijawab <em>boleh</em>
+    diubah peran itu. Itu yang perlu ditambahkan ke regresi setelah remediasi.
+  </p>
+</section>
+
+<footer>
+  BAutomate HRIS Lite &middot; Audit kesiapan komersial &middot; 5 November 2026 &middot;
+  Semua temuan diverifikasi terhadap runtime berjalan &middot; Kode tidak dimodifikasi
+</footer>
+
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  var KEY = 'hris-audit-theme';
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
+  } catch (e) {}
+
+  function label() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (!root.getAttribute('data-theme')) {
+      dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    btn.textContent = dark ? 'Terang' : 'Gelap';
+  }
+
+  btn.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (!root.getAttribute('data-theme')) {
+      dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    label();
+  });
+
+  label();
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+    if (!root.getAttribute('data-theme')) label();
+  });
+})();
+</script>

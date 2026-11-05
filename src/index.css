@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-ink-900: #0b1220;
+  --color-ink-800: #131c33;
+  --color-ink-700: #1e2a47;
+  --color-ink-600: #3a4a6b;
+  --color-ink-500: #5b6b8c;
+  --color-ink-400: #8394b3;
+  --color-ink-300: #b6c2d8;
+  --color-ink-200: #dde4ef;
+  --color-ink-100: #edf1f7;
+  --color-ink-50: #f6f8fc;
+
+  --color-brand-700: #1d4ed8;
+  --color-brand-600: #2563eb;
+  --color-brand-500: #3b82f6;
+  --color-brand-100: #dbeafe;
+  --color-brand-50: #eff6ff;
+
+  --color-ok-600: #059669;
+  --color-ok-100: #d1fae5;
+  --color-warn-600: #d97706;
+  --color-warn-100: #fef3c7;
+  --color-danger-600: #dc2626;
+  --color-danger-100: #fee2e2;
+  --color-info-600: #0891b2;
+  --color-info-100: #cffafe;
+  --color-violet-600: #7c3aed;
+  --color-violet-100: #ede9fe;
+
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.04), 0 1px 3px rgb(11 18 32 / 0.06);
+  --shadow-pop: 0 10px 30px -10px rgb(11 18 32 / 0.18), 0 2px 8px -2px rgb(11 18 32 / 0.08);
+  --shadow-modal: 0 24px 60px -20px rgb(11 18 32 / 0.35);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-ink-200);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-ink-50);
+    color: var(--color-ink-800);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-brand-700);
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: var(--color-ink-300);
+    border-radius: 999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
