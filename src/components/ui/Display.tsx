@@ -13,20 +13,29 @@ const AVATAR_COLORS = [
   'bg-ink-100 text-ink-600',
 ]
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'xs' | 'sm' | 'md' | 'lg' }) {
+export function Avatar({
+  name,
+  size = 'md',
+  className,
+}: {
+  name: string
+  size?: 'xs' | 'sm' | 'md' | 'lg'
+  className?: string
+}) {
   const code = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATAR_COLORS.length
   const sizes = {
-    xs: 'size-7 text-[10px] rounded-lg',
-    sm: 'size-8 text-[11px] rounded-[9px]',
-    md: 'size-9 text-[12px] rounded-[10px]',
-    lg: 'size-14 text-[17px] rounded-[14px]',
+    xs: 'size-7 text-[10px] rounded-full',
+    sm: 'size-8 text-[11px] rounded-full',
+    md: 'size-9 text-[12px] rounded-full',
+    lg: 'size-14 text-[17px] rounded-full ring-2 ring-brand-200/70',
   }
   return (
     <span
       className={cx(
-        'inline-flex shrink-0 items-center justify-center font-semibold',
+        'inline-flex shrink-0 items-center justify-center font-bold shadow-2xs',
         AVATAR_COLORS[code],
         sizes[size],
+        className,
       )}
     >
       {initials(name)}
@@ -98,12 +107,12 @@ export function StatCard({
   onClick?: () => void
 }) {
   const tones = {
-    brand: 'bg-brand-50 text-brand-600',
-    success: 'bg-ok-100 text-ok-600',
-    warning: 'bg-warn-100 text-warn-600',
-    danger: 'bg-danger-100 text-danger-600',
-    info: 'bg-info-100 text-info-600',
-    violet: 'bg-violet-100 text-violet-600',
+    brand: 'bg-brand-50 text-brand-700 border border-brand-200/60',
+    success: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
+    warning: 'bg-amber-50 text-amber-800 border border-amber-200/60',
+    danger: 'bg-rose-50 text-rose-800 border border-rose-200/60',
+    info: 'bg-teal-50 text-teal-700 border border-teal-200/60',
+    violet: 'bg-orange-50 text-orange-800 border border-orange-200/60',
   }
 
   const Comp = onClick ? 'button' : 'div'
@@ -112,24 +121,24 @@ export function StatCard({
     <Comp
       onClick={onClick}
       className={cx(
-        'flex w-full items-start gap-3 rounded-[12px] border border-ink-200 bg-white p-4 text-left shadow-[var(--shadow-card)]',
-        onClick && 'transition-shadow hover:shadow-[var(--shadow-pop)]',
+        'flex w-full items-start gap-3 rounded-2xl sm:rounded-[20px] border border-ink-200/70 bg-white p-4 sm:p-4.5 text-left shadow-[var(--shadow-card)] transition-all',
+        onClick && 'hover:shadow-[var(--shadow-pop)] active:scale-[0.99] cursor-pointer',
       )}
     >
       {Icon && (
-        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-[10px]', tones[tone])}>
-          <Icon size={17} />
+        <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-2xl shadow-2xs', tones[tone])}>
+          <Icon size={19} />
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] font-medium text-ink-500">{label}</p>
-        <p className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight text-ink-900 tabular">{value}</p>
-        {hint && <p className="mt-1 text-[12px] text-ink-400">{hint}</p>}
+        <p className="text-[12px] font-medium text-ink-500">{label}</p>
+        <p className="mt-1 text-[22px] font-bold leading-tight tracking-tight text-ink-900 tabular font-sans">{value}</p>
+        {hint && <p className="mt-1 text-[11.5px] text-ink-400">{hint}</p>}
         {trend && (
           <p
             className={cx(
-              'mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium',
-              trend.value >= 0 ? 'text-ok-600' : 'text-danger-600',
+              'mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold',
+              trend.value >= 0 ? 'text-brand-700' : 'text-danger-600',
             )}
           >
             {trend.value >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
@@ -152,12 +161,12 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-ink-200/60 pb-5">
       <div>
-        <h2 className="text-[19px] font-semibold tracking-tight text-ink-900">{title}</h2>
-        {description && <p className="mt-1 text-[13px] text-ink-500">{description}</p>}
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ink-900">{title}</h1>
+        {description && <p className="mt-1 text-[13px] text-ink-500 font-medium">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   )
 }

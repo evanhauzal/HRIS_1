@@ -19,17 +19,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm disabled:bg-brand-300',
-  secondary: 'bg-ink-100 text-ink-700 hover:bg-ink-200 border border-ink-200',
-  outline: 'bg-white text-ink-700 border border-ink-200 hover:bg-ink-50',
-  ghost: 'text-ink-600 hover:bg-ink-100',
-  danger: 'bg-danger-600 text-white hover:bg-red-700 shadow-sm',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-sm shadow-brand-800/15 active:scale-[0.98] disabled:bg-brand-800/40',
+  secondary: 'bg-brand-50 text-brand-700 hover:bg-brand-100/80 border border-brand-200/70 active:scale-[0.98]',
+  outline: 'bg-white text-ink-700 border border-ink-200 hover:bg-ink-100/60 active:scale-[0.98]',
+  ghost: 'text-ink-600 hover:bg-brand-50/60 hover:text-brand-800',
+  danger: 'bg-danger-600 text-white hover:bg-red-800 shadow-sm shadow-danger-600/20 active:scale-[0.98]',
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-[10px]',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-[10px]',
+  sm: 'h-8 px-3.5 text-[12.5px] gap-1.5 rounded-full',
+  md: 'h-10 px-5 text-sm gap-2 rounded-full',
+  lg: 'h-12 px-6 text-[15px] font-semibold gap-2.5 rounded-full',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -41,8 +41,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex items-center justify-center font-medium transition-colors duration-150',
-        'disabled:cursor-not-allowed disabled:opacity-70',
+        'inline-flex items-center justify-center font-medium transition-all duration-150',
+        'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -69,8 +69,8 @@ export function Card({
   return (
     <div
       className={cx(
-        'rounded-[12px] border border-ink-200 bg-white shadow-[var(--shadow-card)]',
-        padded && 'p-5',
+        'rounded-2xl sm:rounded-[22px] border border-ink-200/70 bg-white shadow-[var(--shadow-card)] transition-all',
+        padded && 'p-5 sm:p-6',
         className,
       )}
     >

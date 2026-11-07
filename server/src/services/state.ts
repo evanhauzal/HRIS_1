@@ -81,7 +81,10 @@ export async function buildAppState(role: Role, employeeId: string): Promise<App
     phone: string
     email: string
     website: string
-  }>('SELECT name, legal_name, logo, address, city, phone, email, website FROM company_profile WHERE id = 1')
+    office_latitude: number | null
+    office_longitude: number | null
+    office_radius_meters: number | null
+  }>('SELECT name, legal_name, logo, address, city, phone, email, website, office_latitude, office_longitude, office_radius_meters FROM company_profile WHERE id = 1')
   const scheduleRow = await query<{
     working_days: number[]
     check_in: string

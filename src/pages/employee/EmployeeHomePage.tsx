@@ -105,32 +105,37 @@ export default function EmployeeHomePage() {
   return (
     <PageShell>
       <div className="mx-auto max-w-4xl">
-        <div className="mb-5 flex items-start gap-3.5">
-          <Avatar name={currentUser.name} size="lg" />
+        <div className="mb-6 flex items-center justify-between gap-4 border-b border-ink-200/60 pb-5">
           <div className="min-w-0">
-            <h2 className="text-[20px] font-semibold tracking-tight text-ink-900">
-              Halo, {currentUser.name.split(' ')[0]}
-            </h2>
-            <p className="mt-0.5 text-[13px] text-ink-500">{formatDateLong(today)}</p>
+            <span className="text-[12px] font-bold uppercase tracking-wider text-brand-700">Keluarga Jajan Story</span>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ink-900 mt-0.5">
+              Halo, {currentUser.name.split(' ')[0]} 🍵
+            </h1>
+            <p className="mt-1 text-[13px] text-ink-500 font-medium">
+              {formatDateLong(today)} · Selamat bertugas menyajikan hidangan & senyuman terbaik hari ini.
+            </p>
+          </div>
+          <div className="hidden sm:block">
+            <Avatar name={currentUser.name} size="lg" className="ring-2 ring-brand-200/80 shadow-xs" />
           </div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Status hari ini */}
-          <Card className="lg:col-span-2">
+          <Card className="rounded-3xl border border-ink-200/80 bg-white p-6 shadow-sm lg:col-span-2">
             <CardHeader
-              title="Status Kehadiran Hari Ini"
-              subtitle={`Jadwal kerja ${state.schedule.checkIn}–${state.schedule.checkOut}`}
+              title={<span className="font-serif text-lg font-bold text-ink-900">Status Presensi Hari Ini</span>}
+              subtitle={`Jadwal shift: ${state.schedule.checkIn}–${state.schedule.checkOut}`}
               action={
-                <Button size="sm" onClick={() => navigate('/saya/absensi')}>
+                <Button size="sm" onClick={() => navigate('/saya/absensi')} className="rounded-full">
                   {checkedIn && !checkedOut ? 'Check Out' : 'Buka Absensi'}
                 </Button>
               }
             />
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[12px] border border-ink-200 p-3.5">
-                <p className="text-[12px] text-ink-500">Status</p>
-                <div className="mt-1.5">
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-ink-200/70 bg-brand-50/30 p-4">
+                <p className="text-[12px] font-medium text-ink-500">Status</p>
+                <div className="mt-2">
                   {todayRecord ? (
                     <AttendanceBadge status={todayRecord.status} />
                   ) : (
@@ -138,15 +143,15 @@ export default function EmployeeHomePage() {
                   )}
                 </div>
               </div>
-              <div className="rounded-[12px] border border-ink-200 p-3.5">
-                <p className="text-[12px] text-ink-500">Jam Masuk</p>
-                <p className="mt-1 text-[15px] font-semibold text-ink-900 tabular">
+              <div className="rounded-2xl border border-ink-200/70 bg-ink-50/60 p-4">
+                <p className="text-[12px] font-medium text-ink-500">Jam Masuk</p>
+                <p className="mt-1.5 text-[16px] font-bold text-ink-900 tabular">
                   {todayRecord?.checkIn ? formatTime(todayRecord.checkIn) : '—'}
                 </p>
               </div>
-              <div className="rounded-[12px] border border-ink-200 p-3.5">
-                <p className="text-[12px] text-ink-500">Jam Pulang</p>
-                <p className="mt-1 text-[15px] font-semibold text-ink-900 tabular">
+              <div className="rounded-2xl border border-ink-200/70 bg-ink-50/60 p-4">
+                <p className="text-[12px] font-medium text-ink-500">Jam Pulang</p>
+                <p className="mt-1.5 text-[16px] font-bold text-ink-900 tabular">
                   {todayRecord?.checkOut ? formatTime(todayRecord.checkOut) : '—'}
                 </p>
               </div>
@@ -154,12 +159,12 @@ export default function EmployeeHomePage() {
           </Card>
 
           {/* Slip gaji terbaru */}
-          <Card>
+          <Card className="rounded-3xl border border-ink-200/80 bg-white p-6 shadow-sm">
             <CardHeader
-              title="Slip Gaji Terakhir"
+              title={<span className="font-serif text-lg font-bold text-ink-900">Slip Gaji Terakhir</span>}
               subtitle={latestPayslip ? monthLabel(latestPayslip.run.period) : 'Belum tersedia'}
               action={
-                <Button size="sm" variant="ghost" onClick={() => navigate('/saya/slip')} icon={<ArrowRight size={14} />}>
+                <Button size="sm" variant="ghost" onClick={() => navigate('/saya/slip')} icon={<ArrowRight size={14} />} className="rounded-full">
                   Lihat
                 </Button>
               }

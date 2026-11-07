@@ -26,6 +26,11 @@ const attendanceFields = z.object({
   workMinutes: z.number().int().min(0),
   overtimeMinutes: z.number().int().min(0),
   location: z.string().nullable(),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
+  distanceMeters: z.number().nullable().optional(),
+  selfiePhoto: z.string().nullable().optional(),
+  isMockLocation: z.boolean().optional(),
   note: z.string().optional(),
   approved: z.boolean().nullable(),
   approvedBy: z.string().optional(),
@@ -87,11 +92,26 @@ attendanceRouter.post(
     if (clash) throw ApiError.conflict('Absensi untuk karyawan dan tanggal ini sudah ada')
     await query(
       `INSERT INTO attendance (id, employee_id, date, check_in, check_out, status, work_minutes, overtime_minutes,
-         location, note, approved, approved_by, approved_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+         location, latitude, longitude, distance_meters, selfie_photo, is_mock_location, note, approved, approved_by, approved_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
       [
-        id, body.employeeId, body.date, body.checkIn, body.checkOut, body.status, body.workMinutes,
-        body.overtimeMinutes, body.location, body.note ?? null, body.approved, body.approvedBy ?? null,
+        id,
+        body.employeeId,
+        body.date,
+        body.checkIn,
+        body.checkOut,
+        body.status,
+        body.workMinutes,
+        body.overtimeMinutes,
+        body.location,
+        body.latitude ?? null,
+        body.longitude ?? null,
+        body.distanceMeters ?? null,
+        body.selfiePhoto ?? null,
+        body.isMockLocation ?? false,
+        body.note ?? null,
+        body.approved,
+        body.approvedBy ?? null,
         body.approvedAt ?? null,
       ],
     )
@@ -113,9 +133,10 @@ attendanceRouter.patch(
 
     await query(
       `UPDATE attendance SET date = $1, check_in = $2, check_out = $3, status = $4, work_minutes = $5,
-         overtime_minutes = $6, location = $7, note = $8, approved = $9, approved_by = $10, approved_at = $11,
-         corrected = true, corrected_by = $12, corrected_at = now(), updated_at = now()
-       WHERE id = $13`,
+         overtime_minutes = $6, location = $7, latitude = $8, longitude = $9, distance_meters = $10,
+         selfie_photo = $11, is_mock_location = $12, note = $13, approved = $14, approved_by = $15, approved_at = $16,
+         corrected = true, corrected_by = $17, corrected_at = now(), updated_at = now()
+       WHERE id = $18`,
       [
         body.date ?? toIsoDate(existing.date as string | Date),
         body.checkIn !== undefined ? body.checkIn : existing.check_in,
@@ -124,6 +145,11 @@ attendanceRouter.patch(
         body.workMinutes ?? existing.work_minutes,
         body.overtimeMinutes ?? existing.overtime_minutes,
         body.location !== undefined ? body.location : existing.location,
+        body.latitude !== undefined ? body.latitude : existing.latitude,
+        body.longitude !== undefined ? body.longitude : existing.longitude,
+        body.distanceMeters !== undefined ? body.distanceMeters : existing.distance_meters,
+        body.selfiePhoto !== undefined ? body.selfiePhoto : existing.selfie_photo,
+        body.isMockLocation !== undefined ? body.isMockLocation : existing.is_mock_location,
         body.note !== undefined ? body.note : existing.note,
         body.approved !== undefined ? body.approved : existing.approved,
         body.approvedBy ?? existing.approved_by,
@@ -135,6 +161,19 @@ attendanceRouter.patch(
     await writeAudit({ actor: req.user!.name, action: 'attendance.update', target: id, detail: existing.employee_id })
     const row = await queryOne<AttendanceRow>('SELECT * FROM attendance WHERE id = $1', [id])
     res.json(toAttendance(row!))
+  }),
+)
+
+attendanceRouter.delete(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const id = req.params.id
+    const existing = await queryOne<AttendanceRow>('SELECT * FROM attendance WHERE id = $1', [id])
+    if (!existing) throw ApiError.notFound('Data absensi tidak ditemukan')
+    assertEmployeeAccess(req, existing.employee_id)
+    await query('DELETE FROM attendance WHERE id = $1', [id])
+    await writeAudit({ actor: req.user!.name, action: 'attendance.delete', target: id, detail: existing.employee_id })
+    res.json({ success: true, id })
   }),
 )
 

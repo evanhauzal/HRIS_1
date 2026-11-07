@@ -65,6 +65,11 @@ export interface AttendanceRow {
   work_minutes: number
   overtime_minutes: number
   location: string | null
+  latitude?: number | null
+  longitude?: number | null
+  distance_meters?: number | null
+  selfie_photo?: string | null
+  is_mock_location?: boolean | null
   note: string | null
   approved: boolean | null
   approved_by: string | null
@@ -85,6 +90,11 @@ export function toAttendance(row: AttendanceRow): Attendance {
     workMinutes: row.work_minutes,
     overtimeMinutes: row.overtime_minutes,
     location: row.location,
+    latitude: row.latitude !== undefined ? (row.latitude ? Number(row.latitude) : null) : undefined,
+    longitude: row.longitude !== undefined ? (row.longitude ? Number(row.longitude) : null) : undefined,
+    distanceMeters: row.distance_meters !== undefined ? (row.distance_meters ? Number(row.distance_meters) : null) : undefined,
+    selfiePhoto: row.selfie_photo ?? undefined,
+    isMockLocation: row.is_mock_location ?? false,
     note: row.note ?? undefined,
     approved: row.approved,
     approvedBy: row.approved_by ?? undefined,
@@ -167,6 +177,9 @@ export function toCompany(row: {
   phone: string
   email: string
   website: string
+  office_latitude?: number | null
+  office_longitude?: number | null
+  office_radius_meters?: number | null
 }): CompanyProfile {
   return {
     name: row.name,
@@ -177,6 +190,9 @@ export function toCompany(row: {
     phone: row.phone,
     email: row.email,
     website: row.website,
+    officeLatitude: row.office_latitude !== undefined && row.office_latitude !== null ? Number(row.office_latitude) : -6.2088,
+    officeLongitude: row.office_longitude !== undefined && row.office_longitude !== null ? Number(row.office_longitude) : 106.8456,
+    officeRadiusMeters: row.office_radius_meters !== undefined && row.office_radius_meters !== null ? Number(row.office_radius_meters) : 50,
   }
 }
 

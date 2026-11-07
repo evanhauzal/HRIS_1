@@ -51,6 +51,11 @@ export interface Attendance {
   corrected?: boolean
   correctedBy?: string
   correctedAt?: string
+  latitude?: number | null
+  longitude?: number | null
+  distanceMeters?: number | null
+  selfiePhoto?: string | null
+  isMockLocation?: boolean
 }
 
 export type PayrollStatus = 'draft' | 'reviewed' | 'processed' | 'paid'
@@ -88,6 +93,9 @@ export interface CompanyProfile {
   phone: string
   email: string
   website: string
+  officeLatitude?: number
+  officeLongitude?: number
+  officeRadiusMeters?: number
 }
 
 export interface WorkSchedule {

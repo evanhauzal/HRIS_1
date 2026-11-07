@@ -59,6 +59,11 @@ CREATE TABLE IF NOT EXISTS attendance (
   work_minutes      integer NOT NULL DEFAULT 0,
   overtime_minutes  integer NOT NULL DEFAULT 0,
   location          text,
+  latitude          double precision,
+  longitude         double precision,
+  distance_meters   double precision,
+  selfie_photo      text,
+  is_mock_location  boolean NOT NULL DEFAULT false,
   note              text,
   approved          boolean,
   approved_by       text,
@@ -107,9 +112,12 @@ CREATE TABLE IF NOT EXISTS company_profile (
   address     text NOT NULL DEFAULT '',
   city        text NOT NULL DEFAULT '',
   phone       text NOT NULL DEFAULT '',
-  email       text NOT NULL DEFAULT '',
-  website     text NOT NULL DEFAULT '',
-  updated_at  timestamptz NOT NULL DEFAULT now()
+  email                 text NOT NULL DEFAULT '',
+  website               text NOT NULL DEFAULT '',
+  office_latitude       double precision DEFAULT -6.20880,
+  office_longitude      double precision DEFAULT 106.84560,
+  office_radius_meters  integer DEFAULT 50,
+  updated_at            timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS work_schedule (

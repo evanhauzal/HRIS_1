@@ -48,8 +48,27 @@ export const attendanceApi = {
   },
   create: (payload: Omit<Attendance, 'id'> & { id?: string }) => api.post<Attendance>('/attendance', payload),
   update: (id: string, payload: Partial<Attendance>) => api.patch<Attendance>(`/attendance/${id}`, payload),
+  delete: (id: string) => api.delete<{ success: boolean; id: string }>(`/attendance/${id}`),
   approve: (id: string, approved: boolean) =>
     api.post<Attendance>(`/attendance/${id}/approval`, { approved }),
+}
+
+export const absenApi = {
+  submit: (payload: {
+    employeeId?: string
+    latitude: number
+    longitude: number
+    selfieBase64?: string
+    isMockLocation?: boolean
+    type?: 'check_in' | 'check_out'
+  }) =>
+    api.post<{
+      success: boolean
+      message: string
+      attendance: Attendance
+      distanceMeters: number
+      maxAllowedRadius: number
+    }>('/absen', payload),
 }
 
 export const payrollApi = {

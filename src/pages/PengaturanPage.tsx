@@ -11,6 +11,8 @@ import {
   Info,
   ShieldCheck,
   Upload,
+  MapPin,
+  Navigation,
 } from 'lucide-react'
 import { useApp } from '@/store/AppContext'
 import { usersApi } from '@/api'
@@ -117,9 +119,73 @@ export default function PengaturanPage() {
 
 function CompanyTab() {
   const { state, updateCompany } = useApp()
-  const [form, setForm] = useState(state.company)
+  const [form, setForm] = useState({
+    ...state.company,
+    officeLatitude: state.company.officeLatitude ?? -6.2088,
+    officeLongitude: state.company.officeLongitude ?? 106.8456,
+    officeRadiusMeters: state.company.officeRadiusMeters ?? 50,
+  })
+  const [gettingLocation, setGettingLocation] = useState(false)
 
-  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }))
+  const set = (key: string, value: unknown) => setForm((f) => ({ ...f, [key]: value }))
+
+  const handleGetCurrentLocation = () => {
+    if (!('geolocation' in navigator)) {
+      toast('GPS tidak didukung', 'Browser Anda tidak mendukung Geolocation API.', 'error')
+      return
+    }
+
+    setGettingLocation(true)
+    // Coba akurasi tinggi terlebih dahulu
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6))
+        const lng = Number(pos.coords.longitude.toFixed(6))
+        setForm((f) => ({
+          ...f,
+          officeLatitude: lat,
+          officeLongitude: lng,
+        }))
+        setGettingLocation(false)
+        toast('Titik Gerai Terkunci', 'Lokasi GPS gerai Jajan Story berhasil diperbarui.', 'success')
+      },
+      (err) => {
+        // Jika izin ditolak permanen, stop
+        if (err.code === 1) {
+          setGettingLocation(false)
+          toast('Izin ditolak', 'Harap izinkan akses lokasi di browser Anda.', 'error')
+          return
+        }
+
+        // Fallback ke akurasi standar (Wi-Fi/Network) - berguna untuk laptop tanpa chip GPS satelit
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = Number(pos.coords.latitude.toFixed(6))
+            const lng = Number(pos.coords.longitude.toFixed(6))
+            setForm((f) => ({
+              ...f,
+              officeLatitude: lat,
+              officeLongitude: lng,
+            }))
+            setGettingLocation(false)
+            toast('Titik Gerai Terkunci', 'Lokasi gerai berhasil diperbarui via jaringan.', 'info')
+          },
+          (fallbackErr) => {
+            setGettingLocation(false)
+            let msg = fallbackErr.message
+            if (fallbackErr.code === 2) {
+              msg = 'Layanan lokasi tidak tersedia. Pastikan Location Services aktif di Windows Settings.'
+            } else if (fallbackErr.code === 3) {
+              msg = 'Waktu pengambilan GPS habis (timeout).'
+            }
+            toast('Gagal mengambil lokasi', msg, 'error')
+          },
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
+        )
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+    )
+  }
 
   const handleLogo = (file: File | undefined) => {
     if (!file) return
@@ -197,12 +263,66 @@ function CompanyTab() {
           <Input value={form.website} onChange={(e) => set('website', e.target.value)} />
         </Field>
       </div>
+
+      {/* Titik Lokasi Gerai & Radius (Geofencing Presensi) */}
+      <div className="mt-6 rounded-2xl border border-brand-200/80 bg-brand-50/40 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-xs">
+              <MapPin size={20} />
+            </span>
+            <div>
+              <p className="text-[14.5px] font-bold text-ink-900">Area Presensi Gerai (Geofencing)</p>
+              <p className="text-[12px] text-ink-500">
+                Tentukan titik pusat gerai dan batas radius toleransi kehadiran untuk kru Jajan Story.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            icon={<Navigation size={15} />}
+            loading={gettingLocation}
+            onClick={handleGetCurrentLocation}
+            className="rounded-full bg-white border-brand-200 hover:bg-brand-50 text-brand-800 font-medium"
+          >
+            {gettingLocation ? 'Mendeteksi...' : 'Kunci Titik Gerai Saat Ini (GPS)'}
+          </Button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-brand-200/50 pt-4">
+          <div className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 border border-brand-200/80 shadow-2xs">
+            <span className="size-2 rounded-full bg-emerald-600 animate-pulse" />
+            <span className="text-[12.5px] font-semibold text-brand-900">
+              {form.officeLatitude && form.officeLongitude ? 'Titik Lokasi Gerai: Terkunci & Aktif' : 'Titik Lokasi Gerai: Belum Diatur'}
+            </span>
+          </div>
+
+          <div className="min-w-[220px] flex-1 max-w-xs">
+            <Field label="Radius Toleransi Kehadiran (Meter)" required>
+              <Input
+                type="number"
+                min={10}
+                max={1000}
+                value={form.officeRadiusMeters}
+                onChange={(e) => set('officeRadiusMeters', parseInt(e.target.value, 10) || 50)}
+                placeholder="50"
+                className="rounded-xl font-semibold text-ink-900"
+              />
+            </Field>
+          </div>
+        </div>
+        <p className="mt-2.5 text-[11.5px] text-ink-500 font-medium">
+          * Kru yang melakukan presensi di luar radius batas toleransi (default <strong>50 meter</strong>) akan otomatis ditolak oleh sistem geofencing.
+        </p>
+      </div>
+
       <div className="mt-5 flex justify-end border-t border-ink-200 pt-4">
         <Button
           icon={<Save size={15} />}
           onClick={() => {
             updateCompany(form)
-            toast('Profil disimpan', 'Perubahan profil perusahaan berhasil disimpan.')
+            toast('Profil disimpan', 'Perubahan profil perusahaan dan geofencing berhasil disimpan.')
           }}
         >
           Simpan Perubahan

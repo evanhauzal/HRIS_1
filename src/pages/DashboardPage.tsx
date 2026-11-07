@@ -47,11 +47,11 @@ import {
 import type { AttendanceStatus, PayrollRun } from '@/types'
 
 const CHART_COLORS = {
-  hadir: '#2563eb',
-  terlambat: '#d97706',
-  izin: '#0891b2',
-  sakit: '#7c3aed',
-  alpha: '#dc2626',
+  hadir: '#075e54',
+  terlambat: '#c25e00',
+  izin: '#0d7b6c',
+  sakit: '#854d0e',
+  alpha: '#b91c1c',
 } satisfies Record<AttendanceStatus, string>
 
 const STATUS_ORDER: AttendanceStatus[] = ['hadir', 'terlambat', 'izin', 'sakit', 'alpha']
@@ -251,15 +251,15 @@ export default function DashboardPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Ringkasan Karyawan"
-        description="Pantau kehadiran, aktivitas terbaru, dan status penggajian secara real-time."
+        title="Ringkasan Operasional Gerai"
+        description="Pantau presensi kru, aktivitas gerai, dan status penggajian Jajan Story secara real-time."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-[10px] bg-brand-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm">
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm shadow-brand-800/15">
               <CalendarDays size={15} />
               {monthLabel(period)}
             </span>
-            <span className="hidden text-[12.5px] text-ink-500 sm:inline">{monthDateRange}</span>
+            <span className="hidden text-[12.5px] font-medium text-ink-500 sm:inline">{monthDateRange}</span>
           </div>
         }
       />

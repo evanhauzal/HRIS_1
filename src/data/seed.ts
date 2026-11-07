@@ -186,7 +186,8 @@ function generateAttendance(
     for (const date of daysInMonth(month)) {
       const wd = weekday(date)
       if (wd === 0 || wd === 6) continue
-      if (date > todayStr) continue
+      // Hari ini tidak diisi agar pengguna/karyawan dapat mencoba tombol Check-In
+      if (date >= todayStr) continue
 
       for (const emp of employees) {
         if (emp.joinDate > date) continue
@@ -317,6 +318,9 @@ export function buildSeed(): AppState {
       phone: '(021) 5000-1234',
       email: 'hr@demo-indonesia.co.id',
       website: 'www.demo-indonesia.co.id',
+      officeLatitude: -6.2088,
+      officeLongitude: 106.8456,
+      officeRadiusMeters: 50,
     },
     schedule: {
       workingDays: [1, 2, 3, 4, 5],

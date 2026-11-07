@@ -15,6 +15,7 @@ import { settingsRouter } from './modules/settings/routes.js'
 import { reportsRouter } from './modules/reports/routes.js'
 import { auditRouter } from './modules/audit/routes.js'
 import { usersRouter } from './modules/users/routes.js'
+import { mobileAbsenRouter } from './modules/attendance/absen.js'
 
 export function createApp() {
   const app = express()
@@ -23,11 +24,19 @@ export function createApp() {
   app.use(helmet())
   app.use(
     cors({
-      origin: config.cors.origins,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true)
+        if (config.cors.origins.includes(origin)) return callback(null, true)
+        // Izinkan akses dari jaringan lokal LAN (HP / perangkat lain di Wi-Fi yang sama)
+        if (/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+          return callback(null, true)
+        }
+        return callback(null, false)
+      },
       credentials: true,
     }),
   )
-  app.use(express.json({ limit: '1mb' }))
+  app.use(express.json({ limit: '10mb' }))
   app.use(cookieParser())
 
   app.get('/api/health', (_req, res) => {
@@ -35,6 +44,7 @@ export function createApp() {
   })
 
   app.use('/api/auth', authRouter)
+  app.use('/api/absen', authenticate, mobileAbsenRouter)
   app.use('/api/bootstrap', authenticate, bootstrapRouter)
   app.use('/api/employees', authenticate, employeesRouter)
   app.use('/api/attendance', authenticate, attendanceRouter)

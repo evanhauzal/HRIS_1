@@ -1,4 +1,16 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5181/api'
+function resolveBaseUrl(): string {
+  const envUrl = import.meta.env.VITE_API_BASE_URL
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname
+    // Jika web diakses dari IP LAN/HP (misal: 192.168.x.x), arahkan API ke IP yang sama di port 5181
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.protocol}//${host}:5181/api`
+    }
+  }
+  return envUrl ?? 'http://localhost:5181/api'
+}
+
+const BASE_URL = resolveBaseUrl()
 const TOKEN_KEY = 'bautomate-hris-lite:access-token'
 
 export class ApiError extends Error {

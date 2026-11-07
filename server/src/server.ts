@@ -13,8 +13,8 @@ async function main() {
     process.exit(1)
   }
 
-  const server = app.listen(config.port, () => {
-    console.log(`[api] BAutomate HRIS Lite API listen di http://localhost:${config.port}/api`)
+  const server = app.listen(config.port, '0.0.0.0', () => {
+    console.log(`[api] BAutomate HRIS Lite API listen di http://0.0.0.0:${config.port}/api`)
   })
 
   const shutdown = async (signal: string) => {

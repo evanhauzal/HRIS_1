@@ -107,11 +107,14 @@ async function main() {
     console.log(`[seed] ${runs.length} payroll run`)
 
     await client.query(
-      `INSERT INTO company_profile (id, name, legal_name, logo, address, city, phone, email, website)
-       VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8)`,
+      `INSERT INTO company_profile (id, name, legal_name, logo, address, city, phone, email, website, office_latitude, office_longitude, office_radius_meters)
+       VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [
         state.company.name, state.company.legalName, state.company.logo, state.company.address,
         state.company.city, state.company.phone, state.company.email, state.company.website,
+        state.company.officeLatitude ?? -6.2088,
+        state.company.officeLongitude ?? 106.8456,
+        state.company.officeRadiusMeters ?? 50,
       ],
     )
     await client.query(

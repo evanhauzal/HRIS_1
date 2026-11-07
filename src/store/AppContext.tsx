@@ -61,6 +61,7 @@ interface AppContextValue {
   reactivateEmployee: (id: string) => void
   addAttendance: (record: Omit<Attendance, 'id'>) => void
   updateAttendance: (id: string, patch: Partial<Attendance>) => void
+  deleteAttendance: (id: string) => void
   upsertPayroll: (run: PayrollRun) => void
   setPayrollStatus: (id: string, status: PayrollRun['status']) => void
   updateLine: (runId: string, employeeId: string, patch: Partial<PayrollRun['lines'][number]>) => void
@@ -225,6 +226,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setState((s) => ({ ...s, attendance: s.attendance.map((a) => (a.id === id ? saved : a)) }))
             logAudit('Koreksi absensi', id, `Absensi ${id} dikoreksi oleh HR`)
           })
+          .catch(reportError)
+      },
+      deleteAttendance: (id) => {
+        setState((s) => ({
+          ...s,
+          attendance: s.attendance.filter((a) => a.id !== id),
+        }))
+        attendanceApi
+          .delete(id)
+          .then(() => logAudit('Hapus absensi', id, `Absensi ${id} dihapus/direset`))
           .catch(reportError)
       },
       upsertPayroll: (run) => {

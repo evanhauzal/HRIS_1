@@ -18,6 +18,9 @@ const companySchema = z.object({
     phone: z.string().default(''),
     email: z.string().email(),
     website: z.string().default(''),
+    officeLatitude: z.number().default(-6.2088),
+    officeLongitude: z.number().default(106.8456),
+    officeRadiusMeters: z.number().int().min(10).default(50),
   }),
 })
 
@@ -33,7 +36,10 @@ settingsRouter.get(
       phone: string
       email: string
       website: string
-    }>('SELECT name, legal_name, logo, address, city, phone, email, website FROM company_profile WHERE id = 1')
+      office_latitude: number | null
+      office_longitude: number | null
+      office_radius_meters: number | null
+    }>('SELECT name, legal_name, logo, address, city, phone, email, website, office_latitude, office_longitude, office_radius_meters FROM company_profile WHERE id = 1')
     res.json(toCompany(row!))
   }),
 )
@@ -45,8 +51,20 @@ settingsRouter.patch(
     const body = req.body as z.infer<typeof companySchema>['body']
     await query(
       `UPDATE company_profile SET name = $1, legal_name = $2, logo = $3, address = $4, city = $5, phone = $6,
-         email = $7, website = $8, updated_at = now() WHERE id = 1`,
-      [body.name, body.legalName, body.logo, body.address, body.city, body.phone, body.email, body.website],
+         email = $7, website = $8, office_latitude = $9, office_longitude = $10, office_radius_meters = $11, updated_at = now() WHERE id = 1`,
+      [
+        body.name,
+        body.legalName,
+        body.logo,
+        body.address,
+        body.city,
+        body.phone,
+        body.email,
+        body.website,
+        body.officeLatitude,
+        body.officeLongitude,
+        body.officeRadiusMeters,
+      ],
     )
     await writeAudit({ actor: req.user!.name, action: 'settings.company.update', target: 'company_profile' })
     res.json(body)
